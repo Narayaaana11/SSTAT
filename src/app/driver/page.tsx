@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { getSession, signOut } from "next-auth/react";
 import {
   TruckIcon,
   PhoneIcon,
@@ -44,27 +46,53 @@ interface DriverTrip {
 }
 
 export default function DriverPortalPage() {
-  // Authentication State
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(true);
-  const [loginPhone, setLoginPhone] = useState<string>("9398522128");
-  const [otpCode, setOtpCode] = useState<string>("");
-  const [otpSent, setOtpSent] = useState<boolean>(false);
-  const [authError, setAuthError] = useState<string>("");
+  const router = useRouter();
+  // Authentication State (derived from real session)
+  const [isCheckingAuth, setIsCheckingAuth] = useState<boolean>(true);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [driverProfile, setDriverProfile] = useState<{
+    id: string;
+    name: string;
+    phone: string;
+    assignedVehicle: string;
+  }>({
+    id: "",
+    name: "",
+    phone: "",
+    assignedVehicle: "",
+  });
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("sadhguru_driver_session");
-      if (saved) {
+    let mounted = true;
+    getSession()
+      .then((session) => {
+        if (!mounted) return;
+        const user = session?.user as any;
+        if (!user || !["driver", "owner", "admin"].includes(user.role)) {
+          router.replace("/login");
+          return;
+        }
+        setDriverProfile({
+          id: user.id || "",
+          name: user.name || "Chauffeur",
+          phone: user.phone || "",
+          assignedVehicle: user.assigned_vehicle || "Assigned Commercial Vehicle",
+        });
         setIsAuthenticated(true);
-      }
-    } catch {}
-  }, []);
+        setIsCheckingAuth(false);
+      })
+      .catch(() => {
+        if (mounted) router.replace("/login");
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [router]);
 
-  // Driver Profile
-  const driverName = "K. Shiva Kumar";
-  const driverPhone = "9398522128";
-  const assignedVehicle = "TS 08 UB 4512 (Innova Crysta)";
-  const driverId = "usr-driver-1";
+  const driverName = driverProfile.name;
+  const driverPhone = driverProfile.phone;
+  const assignedVehicle = driverProfile.assignedVehicle;
+  const driverId = driverProfile.id;
 
   // Dashboard Data
   const [trips, setTrips] = useState<DriverTrip[]>([]);
@@ -309,159 +337,22 @@ export default function DriverPortalPage() {
     }
   };
 
-  // OTP Login Submission
-  const handleSendOtp = () => {
-    if (!loginPhone || loginPhone.length < 10) {
-      setAuthError("Please enter a valid 10-digit mobile number.");
-      return;
-    }
-    setAuthError("");
-    setOtpSent(true);
-  };
-
-  const handleVerifyOtp = () => {
-    if (otpCode.trim() === "123456" || otpCode.trim().length === 6) {
-      setIsAuthenticated(true);
-      setAuthError("");
-      try {
-        localStorage.setItem(
-          "sadhguru_driver_session",
-          JSON.stringify({ phone: loginPhone, driverName, loggedAt: new Date().toISOString() })
-        );
-      } catch {}
-    } else {
-      setAuthError("Invalid OTP. For demo access, please use '123456'.");
-    }
-  };
-
-  const handleLogout = () => {
+  const handleLogout = async () => {
     try {
       localStorage.removeItem("sadhguru_driver_session");
     } catch {}
-    setIsAuthenticated(false);
-    setOtpSent(false);
-    setOtpCode("");
+    await signOut({ callbackUrl: "/login" });
   };
 
   const activeTrips = trips.filter((t) => t.status !== "Completed" && t.status !== "Cancelled");
   const completedTrips = trips.filter((t) => t.status === "Completed");
 
-  // If driver not logged in, render OTP authentication screen
-  if (!isAuthenticated) {
+  if (isCheckingAuth || !isAuthenticated) {
     return (
       <div className="min-h-screen bg-neutral-950 text-white flex items-center justify-center p-4 font-sans">
-        <div className="w-full max-w-md p-6 sm:p-8 rounded-3xl bg-neutral-900 border border-neutral-800 shadow-2xl space-y-6">
-          <div className="text-center space-y-2">
-            <div className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-emerald-500 to-teal-400 p-0.5 mx-auto flex items-center justify-center shadow-lg shadow-emerald-500/20">
-              <div className="w-full h-full bg-neutral-950 rounded-[22px] flex items-center justify-center font-black text-emerald-400">
-                <TruckIcon className="w-8 h-8" />
-              </div>
-            </div>
-            <h1 className="text-2xl font-black text-white">Sadhguru Driver Portal</h1>
-            <p className="text-xs text-neutral-400">
-              24x7 Commercial Fleet & Dispatch Network • Kukatpally Hub
-            </p>
-          </div>
-
-          {authError && (
-            <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-bold flex items-center gap-1.5">
-              <ExclamationTriangleIcon className="w-4 h-4 shrink-0 text-rose-400" />
-              <span>{authError}</span>
-            </div>
-          )}
-
-          {!otpSent ? (
-            <div className="space-y-4">
-              <div>
-                <label className="text-xs font-bold text-neutral-400 block mb-1.5">
-                  Registered Driver Mobile Number
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-500">
-                    +91
-                  </span>
-                  <input
-                    type="tel"
-                    value={loginPhone}
-                    onChange={(e) => setLoginPhone(e.target.value)}
-                    placeholder="93985 22128"
-                    className="w-full pl-12 pr-4 py-3 rounded-2xl bg-neutral-800 border border-neutral-700 text-sm font-bold text-white outline-none focus:border-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleSendOtp}
-                className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm shadow-lg shadow-emerald-600/30 transition active:scale-95"
-              >
-                Send 6-Digit Login OTP
-              </button>
-
-              <div className="pt-2 border-t border-neutral-800">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginPhone("9398522128");
-                    setOtpSent(true);
-                    setOtpCode("123456");
-                    setIsAuthenticated(true);
-                    try {
-                      localStorage.setItem(
-                        "sadhguru_driver_session",
-                        JSON.stringify({ phone: "9398522128", driverName, loggedAt: new Date().toISOString() })
-                      );
-                    } catch {}
-                  }}
-                  className="w-full py-2.5 rounded-2xl bg-neutral-800 hover:bg-neutral-750 text-emerald-400 font-bold text-xs border border-neutral-700 hover:border-emerald-500/50 transition flex items-center justify-center gap-1.5 shadow-sm"
-                >
-                  <BoltIcon className="w-4 h-4" />
-                  <span>1-Tap Demo Login (Chauffeur K. Shiva Kumar)</span>
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div>
-                <div className="flex justify-between items-center mb-1.5">
-                  <label className="text-xs font-bold text-neutral-400">
-                    Enter Verification OTP
-                  </label>
-                  <span className="text-[11px] text-emerald-400 font-bold">
-                    Demo Code: 123456
-                  </span>
-                </div>
-                <input
-                  type="text"
-                  maxLength={6}
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value)}
-                  placeholder="123456"
-                  className="w-full px-4 py-3 rounded-2xl bg-neutral-800 border border-neutral-700 text-center tracking-widest text-lg font-mono font-black text-white outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={handleVerifyOtp}
-                className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm shadow-lg shadow-emerald-600/30 transition active:scale-95"
-              >
-                Verify OTP & Launch Dashboard
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setOtpSent(false)}
-                className="w-full text-center text-xs text-neutral-400 hover:text-white"
-              >
-                Change Mobile Number
-              </button>
-            </div>
-          )}
-
-          <div className="pt-4 border-t border-neutral-800 text-center text-[11px] text-neutral-500">
-            Sri Sadhguru Tours & Travels • Proprietor Rathan Kanna
-          </div>
+        <div className="text-center space-y-3">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-400"></div>
+          <p className="text-xs text-neutral-400 font-medium">Verifying Chauffeur Session...</p>
         </div>
       </div>
     );

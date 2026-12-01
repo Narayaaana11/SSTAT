@@ -26,6 +26,7 @@ import {
 import CustomVehicleSelect from "@/components/CustomVehicleSelect";
 import CustomDateTimePicker from "@/components/CustomDateTimePicker";
 import SmartLocationInput from "@/components/SmartLocationInput";
+import { normalizeIndianPhone } from "@/lib/bookingValidation";
 
 const POPULAR_PICKUPS = [
   "Kukatpally (HQ / Y-Junction)",
@@ -95,12 +96,13 @@ const CheckOutPagePageMain: FC = () => {
     e.preventDefault();
     setErrorMessage("");
 
-    if (!customerName.trim()) {
+    if (!customerName.trim() || customerName.trim().length < 2) {
       setErrorMessage("Please enter your full name.");
       return;
     }
-    if (!customerPhone.trim() || customerPhone.replace(/\D/g, "").length < 10) {
-      setErrorMessage("Please enter a valid 10-digit mobile number for chauffeur dispatch.");
+    const validPhone = normalizeIndianPhone(customerPhone);
+    if (!validPhone) {
+      setErrorMessage("Please enter a valid 10-digit Indian mobile number for quote & dispatch.");
       return;
     }
     if (!pickupAddress.trim() || !dropAddress.trim()) {
@@ -129,21 +131,21 @@ const CheckOutPagePageMain: FC = () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customer_name: customerName.trim(),
-          customer_phone: customerPhone.trim(),
+          customer_phone: validPhone,
           trip_type: tripType,
           vehicle_type: `${currentVehicle.name} (${currentVehicle.capacity})`,
           pickup_address: pickupAddress.trim(),
           drop_address: dropAddress.trim(),
           pickup_datetime: pickupDateTimeVal,
           estimated_price: finalPrice,
-          notes: `${notes ? notes + " | " : ""}${flightNumber ? "Flight: " + flightNumber + " | " : ""}Payment: ${paymentOption === "cash_on_trip" ? "Pay Chauffeur at End" : "Advance Token"}`,
+          notes: `${notes ? notes + " | " : ""}${flightNumber ? "Flight: " + flightNumber + " | " : ""}Quote Request (${paymentOption === "cash_on_trip" ? "Pay on Trip" : "WhatsApp Confirmation"})`,
         }),
       });
 
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(data.message || "Failed to register booking. Please call dispatch directly.");
+        throw new Error(data.error || data.message || "Failed to register quote request. Please call dispatch directly.");
       }
 
       const bookingId = data.booking?.id || "BK-" + Math.floor(1000 + Math.random() * 9000);
@@ -180,10 +182,10 @@ const CheckOutPagePageMain: FC = () => {
             </StarBorder>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-            Confirm Your Reservation
+            Request Instant Quote & Reserve
           </h1>
           <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1 font-medium">
-            Sri Sadhguru Tours & Travels · Chauffeur allocation starts immediately upon confirmation
+            Sri Sadhguru Tours & Travels · Pay ₹0 now — our dispatch desk confirms via Call or WhatsApp within 5 minutes
           </p>
         </div>
 
@@ -583,12 +585,12 @@ const CheckOutPagePageMain: FC = () => {
                   {isSubmitting ? (
                     <>
                       <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
-                      <span>Confirming Chauffeur Allocation...</span>
+                      <span>Submitting Quote Request...</span>
                     </>
                   ) : (
                     <>
                       <CheckCircleIcon className="w-5 h-5 stroke-[2.2]" />
-                      <span>Confirm & Book Now</span>
+                      <span>Request Quote & Reserve Cab</span>
                     </>
                   )}
                 </ShimmerButton>

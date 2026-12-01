@@ -22,17 +22,6 @@ export default function LoginPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleFillDemo = (type: "owner" | "driver") => {
-    setErrorMsg("");
-    if (type === "owner") {
-      setIdentifier("8106117704");
-      setPassword("Sadhguru@2026");
-    } else {
-      setIdentifier("9398522128");
-      setPassword("Driver@2026");
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
@@ -55,10 +44,18 @@ export default function LoginPage() {
       const session = await getSession();
       const role = (session?.user as any)?.role;
 
+      if (!session?.user) {
+        setErrorMsg("Session could not be established. Please try again.");
+        setLoading(false);
+        return;
+      }
+
       if (role === "driver") {
         router.push("/driver");
-      } else {
+      } else if (role === "owner" || role === "admin") {
         router.push("/admin");
+      } else {
+        router.push("/");
       }
     } catch (err: any) {
       setErrorMsg(err.message || "An unexpected error occurred during login.");
@@ -103,32 +100,6 @@ export default function LoginPage() {
           <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
             Operations Command Center & Chauffeur Duty Portal
           </p>
-        </div>
-
-        {/* 1-Click Demo Buttons */}
-        <div className="p-3.5 bg-neutral-50 dark:bg-neutral-800/60 rounded-2xl border border-neutral-200/60 dark:border-neutral-700/60 text-xs">
-          <span className="font-extrabold text-neutral-400 uppercase tracking-wider block mb-2 text-[10px] flex items-center gap-1.5">
-            <BoltIcon className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-            <span>1-Click Instant Sign-In:</span>
-          </span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => handleFillDemo("owner")}
-              className="flex-1 py-2 px-2 bg-white dark:bg-neutral-800 hover:bg-amber-50 dark:hover:bg-amber-950/30 border border-neutral-200 dark:border-neutral-700 rounded-xl font-bold text-[11px] text-amber-600 dark:text-amber-400 transition text-center shadow-xs flex items-center justify-center gap-1.5 active:scale-95"
-            >
-              <ShieldCheckIcon className="w-3.5 h-3.5" />
-              Owner / Admin
-            </button>
-            <button
-              type="button"
-              onClick={() => handleFillDemo("driver")}
-              className="flex-1 py-2 px-2 bg-white dark:bg-neutral-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 border border-neutral-200 dark:border-neutral-700 rounded-xl font-bold text-[11px] text-emerald-600 dark:text-emerald-400 transition text-center shadow-xs flex items-center justify-center gap-1.5 active:scale-95"
-            >
-              <TruckIcon className="w-3.5 h-3.5" />
-              Chauffeur
-            </button>
-          </div>
         </div>
 
         {/* Error Alert */}

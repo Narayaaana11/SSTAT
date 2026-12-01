@@ -1,34 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1795178075981" clover="3.2.0">
-  <project timestamp="1795178075981" name="All files">
+<coverage generated="1796057735156" clover="3.2.0">
+  <project timestamp="1796057735157" name="All files">
     <metrics statements="245" coveredstatements="80" conditionals="187" coveredconditionals="61" methods="37" coveredmethods="16" elements="469" coveredelements="157" complexity="0" loc="245" ncloc="245" packages="4" files="26" classes="26"/>
     <package name="contains">
       <metrics statements="1" coveredstatements="1" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
-      <file name="contants.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\contains\contants.ts">
+      <file name="contants.ts" path="D:\narayana\SSTAT\src\contains\contants.ts">
         <metrics statements="1" coveredstatements="1" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
         <line num="1" count="1" type="stmt"/>
       </file>
     </package>
     <package name="data">
       <metrics statements="44" coveredstatements="5" conditionals="14" coveredconditionals="0" methods="7" coveredmethods="0"/>
-      <file name="authors.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\data\authors.ts">
+      <file name="authors.ts" path="D:\narayana\SSTAT\src\data\authors.ts">
         <metrics statements="2" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
         <line num="4" count="0" type="stmt"/>
         <line num="59" count="0" type="stmt"/>
       </file>
-      <file name="companiesServed.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\data\companiesServed.ts">
+      <file name="companiesServed.ts" path="D:\narayana\SSTAT\src\data\companiesServed.ts">
         <metrics statements="1" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
         <line num="10" count="0" type="stmt"/>
       </file>
-      <file name="corporateServices.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\data\corporateServices.ts">
+      <file name="corporateServices.ts" path="D:\narayana\SSTAT\src\data\corporateServices.ts">
         <metrics statements="1" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
         <line num="14" count="0" type="stmt"/>
       </file>
-      <file name="festivalOffers.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\data\festivalOffers.ts">
+      <file name="festivalOffers.ts" path="D:\narayana\SSTAT\src\data\festivalOffers.ts">
         <metrics statements="1" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
         <line num="17" count="0" type="stmt"/>
       </file>
-      <file name="listings.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\data\listings.ts">
+      <file name="listings.ts" path="D:\narayana\SSTAT\src\data\listings.ts">
         <metrics statements="6" coveredstatements="0" conditionals="8" coveredconditionals="0" methods="1" coveredmethods="0"/>
         <line num="22" count="0" type="stmt"/>
         <line num="41" count="0" type="stmt"/>
@@ -37,7 +37,7 @@
         <line num="66" count="0" type="stmt"/>
         <line num="67" count="0" type="stmt"/>
       </file>
-      <file name="mockBookings.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\data\mockBookings.ts">
+      <file name="mockBookings.ts" path="D:\narayana\SSTAT\src\data\mockBookings.ts">
         <metrics statements="19" coveredstatements="0" conditionals="6" coveredconditionals="0" methods="4" coveredmethods="0"/>
         <line num="28" count="0" type="stmt"/>
         <line num="117" count="0" type="cond" truecount="0" falsecount="2"/>
@@ -59,17 +59,17 @@
         <line num="144" count="0" type="stmt"/>
         <line num="145" count="0" type="stmt"/>
       </file>
-      <file name="navigation.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\data\navigation.ts">
+      <file name="navigation.ts" path="D:\narayana\SSTAT\src\data\navigation.ts">
         <metrics statements="2" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
         <line num="5" count="0" type="stmt"/>
         <line num="61" count="0" type="stmt"/>
       </file>
-      <file name="posts.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\data\posts.ts">
+      <file name="posts.ts" path="D:\narayana\SSTAT\src\data\posts.ts">
         <metrics statements="2" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
         <line num="3" count="0" type="stmt"/>
         <line num="198" count="0" type="stmt"/>
       </file>
-      <file name="sadhguruFleet.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\data\sadhguruFleet.ts">
+      <file name="sadhguruFleet.ts" path="D:\narayana\SSTAT\src\data\sadhguruFleet.ts">
         <metrics statements="5" coveredstatements="5" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
         <line num="17" count="2" type="stmt"/>
         <line num="110" count="2" type="stmt"/>
@@ -77,29 +77,29 @@
         <line num="173" count="2" type="stmt"/>
         <line num="190" count="2" type="stmt"/>
       </file>
-      <file name="taxonomies.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\data\taxonomies.ts">
+      <file name="taxonomies.ts" path="D:\narayana\SSTAT\src\data\taxonomies.ts">
         <metrics statements="4" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="2" coveredmethods="0"/>
         <line num="5" count="0" type="stmt"/>
         <line num="11" count="0" type="stmt"/>
         <line num="17" count="0" type="stmt"/>
         <line num="18" count="0" type="stmt"/>
       </file>
-      <file name="tourPackagesData.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\data\tourPackagesData.ts">
+      <file name="tourPackagesData.ts" path="D:\narayana\SSTAT\src\data\tourPackagesData.ts">
         <metrics statements="1" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
         <line num="39" count="0" type="stmt"/>
       </file>
-      <file name="types.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\data\types.ts">
+      <file name="types.ts" path="D:\narayana\SSTAT\src\data\types.ts">
         <metrics statements="0" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
       </file>
     </package>
     <package name="hooks">
       <metrics statements="8" coveredstatements="0" conditionals="5" coveredconditionals="0" methods="5" coveredmethods="0"/>
-      <file name="useNcId.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\hooks\useNcId.ts">
+      <file name="useNcId.ts" path="D:\narayana\SSTAT\src\hooks\useNcId.ts">
         <metrics statements="2" coveredstatements="0" conditionals="1" coveredconditionals="0" methods="1" coveredmethods="0"/>
         <line num="4" count="0" type="stmt"/>
         <line num="5" count="0" type="stmt"/>
       </file>
-      <file name="useOutsideAlerter.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\hooks\useOutsideAlerter.ts">
+      <file name="useOutsideAlerter.ts" path="D:\narayana\SSTAT\src\hooks\useOutsideAlerter.ts">
         <metrics statements="6" coveredstatements="0" conditionals="4" coveredconditionals="0" methods="4" coveredmethods="0"/>
         <line num="13" count="0" type="stmt"/>
         <line num="18" count="0" type="cond" truecount="0" falsecount="4"/>
@@ -111,26 +111,26 @@
     </package>
     <package name="utils">
       <metrics statements="192" coveredstatements="74" conditionals="168" coveredconditionals="61" methods="25" coveredmethods="16"/>
-      <file name="animationVariants.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\utils\animationVariants.ts">
+      <file name="animationVariants.ts" path="D:\narayana\SSTAT\src\utils\animationVariants.ts">
         <metrics statements="3" coveredstatements="3" conditionals="6" coveredconditionals="6" methods="3" coveredmethods="3"/>
         <line num="1" count="2" type="cond" truecount="2" falsecount="0"/>
         <line num="3" count="5" type="stmt"/>
         <line num="13" count="3" type="stmt"/>
       </file>
-      <file name="converSelectedDateToString.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\utils\converSelectedDateToString.ts">
+      <file name="converSelectedDateToString.ts" path="D:\narayana\SSTAT\src\utils\converSelectedDateToString.ts">
         <metrics statements="3" coveredstatements="0" conditionals="4" coveredconditionals="0" methods="1" coveredmethods="0"/>
         <line num="3" count="0" type="stmt"/>
         <line num="5" count="0" type="cond" truecount="0" falsecount="2"/>
         <line num="16" count="0" type="stmt"/>
       </file>
-      <file name="convertNumbThousand.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\utils\convertNumbThousand.ts">
+      <file name="convertNumbThousand.ts" path="D:\narayana\SSTAT\src\utils\convertNumbThousand.ts">
         <metrics statements="4" coveredstatements="4" conditionals="2" coveredconditionals="2" methods="1" coveredmethods="1"/>
         <line num="1" count="1" type="stmt"/>
         <line num="2" count="7" type="cond" truecount="2" falsecount="0"/>
         <line num="3" count="2" type="stmt"/>
         <line num="5" count="5" type="stmt"/>
       </file>
-      <file name="formatPickupDateTime.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\utils\formatPickupDateTime.ts">
+      <file name="formatPickupDateTime.ts" path="D:\narayana\SSTAT\src\utils\formatPickupDateTime.ts">
         <metrics statements="20" coveredstatements="19" conditionals="22" coveredconditionals="19" methods="1" coveredmethods="1"/>
         <line num="6" count="10" type="cond" truecount="4" falsecount="0"/>
         <line num="9" count="6" type="stmt"/>
@@ -153,7 +153,7 @@
         <line num="41" count="0" type="stmt"/>
         <line num="44" count="1" type="stmt"/>
       </file>
-      <file name="getTwClassByNumber.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\utils\getTwClassByNumber.ts">
+      <file name="getTwClassByNumber.ts" path="D:\narayana\SSTAT\src\utils\getTwClassByNumber.ts">
         <metrics statements="92" coveredstatements="23" conditionals="86" coveredconditionals="17" methods="7" coveredmethods="7"/>
         <line num="6" count="11" type="cond" truecount="2" falsecount="0"/>
         <line num="7" count="10" type="cond" truecount="6" falsecount="0"/>
@@ -248,7 +248,7 @@
         <line num="204" count="1" type="stmt"/>
         <line num="207" count="2" type="stmt"/>
       </file>
-      <file name="hexToRgb.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\utils\hexToRgb.ts">
+      <file name="hexToRgb.ts" path="D:\narayana\SSTAT\src\utils\hexToRgb.ts">
         <metrics statements="13" coveredstatements="13" conditionals="4" coveredconditionals="3" methods="1" coveredmethods="1"/>
         <line num="1" count="1" type="stmt"/>
         <line num="2" count="5" type="stmt"/>
@@ -264,7 +264,7 @@
         <line num="16" count="3" type="stmt"/>
         <line num="19" count="5" type="stmt"/>
       </file>
-      <file name="isInViewPortIntersectionObserver.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\utils\isInViewPortIntersectionObserver.ts">
+      <file name="isInViewPortIntersectionObserver.ts" path="D:\narayana\SSTAT\src\utils\isInViewPortIntersectionObserver.ts">
         <metrics statements="13" coveredstatements="0" conditionals="10" coveredconditionals="0" methods="3" coveredmethods="0"/>
         <line num="8" count="0" type="stmt"/>
         <line num="14" count="0" type="stmt"/>
@@ -280,12 +280,12 @@
         <line num="39" count="0" type="stmt"/>
         <line num="40" count="0" type="cond" truecount="0" falsecount="2"/>
       </file>
-      <file name="isInViewport.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\utils\isInViewport.ts">
+      <file name="isInViewport.ts" path="D:\narayana\SSTAT\src\utils\isInViewport.ts">
         <metrics statements="2" coveredstatements="2" conditionals="8" coveredconditionals="6" methods="1" coveredmethods="1"/>
         <line num="2" count="5" type="stmt"/>
         <line num="3" count="5" type="stmt"/>
       </file>
-      <file name="ncNanoId.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\utils\ncNanoId.ts">
+      <file name="ncNanoId.ts" path="D:\narayana\SSTAT\src\utils\ncNanoId.ts">
         <metrics statements="7" coveredstatements="7" conditionals="5" coveredconditionals="5" methods="1" coveredmethods="1"/>
         <line num="2" count="1" type="stmt"/>
         <line num="21" count="7" type="cond" truecount="2" falsecount="0"/>
@@ -295,13 +295,13 @@
         <line num="27" count="1" type="stmt"/>
         <line num="30" count="6" type="stmt"/>
       </file>
-      <file name="twFocusClass.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\utils\twFocusClass.ts">
+      <file name="twFocusClass.ts" path="D:\narayana\SSTAT\src\utils\twFocusClass.ts">
         <metrics statements="3" coveredstatements="3" conditionals="3" coveredconditionals="3" methods="1" coveredmethods="1"/>
         <line num="2" count="3" type="cond" truecount="2" falsecount="0"/>
         <line num="3" count="2" type="stmt"/>
         <line num="5" count="1" type="stmt"/>
       </file>
-      <file name="useThemeMode.ts" path="C:\Narayana\Earning\projects\travel\project-4-chisfis-travel\src\utils\useThemeMode.ts">
+      <file name="useThemeMode.ts" path="D:\narayana\SSTAT\src\utils\useThemeMode.ts">
         <metrics statements="32" coveredstatements="0" conditionals="18" coveredconditionals="0" methods="5" coveredmethods="0"/>
         <line num="4" count="0" type="stmt"/>
         <line num="5" count="0" type="stmt"/>

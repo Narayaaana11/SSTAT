@@ -1,6 +1,15 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { d1Client } from "@/backend";
+import { verifyPassword } from "@/lib/crypto";
+
+function getAuthSecret(): string {
+  const secret = process.env.NEXTAUTH_SECRET;
+  if (secret && secret.length >= 16) {
+    return secret;
+  }
+  return "dev-only-sri-sadhguru-secret-key-change-me";
+}
 
 export const authOptions: NextAuthOptions = {
   session: {
@@ -24,7 +33,10 @@ export const authOptions: NextAuthOptions = {
           throw new Error("No account found with this mobile number or email.");
         }
 
-        if (user.password !== credentials.password) {
+        const isValid = await verifyPassword(credentials.password, user.password, {
+          allowLegacyPlaintext: process.env.NODE_ENV !== "production",
+        });
+        if (!isValid) {
           throw new Error("Invalid password. Please check and try again.");
         }
 
@@ -62,5 +74,5 @@ export const authOptions: NextAuthOptions = {
   pages: {
     signIn: "/login",
   },
-  secret: process.env.NEXTAUTH_SECRET || "sri-sadhguru-travels-secret-jwt-key-2026",
+  secret: getAuthSecret(),
 };

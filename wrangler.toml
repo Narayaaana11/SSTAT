@@ -12,5 +12,10 @@ database_id = "186d4e5b-ad3a-4f6e-b834-ae761c56090e"
 
 [vars]
 NEXTAUTH_URL = "https://www.srisadhgurutoursandtravels.com"
-NEXTAUTH_SECRET = "production-sadhguru-travels-secret-key-2026"
 OPENROUTER_MODEL = "google/gemini-2.5-flash"
+
+# Set sensitive production secrets via Cloudflare Dashboard or:
+#   npx wrangler pages secret put NEXTAUTH_SECRET
+#   npx wrangler pages secret put OPENROUTER_API_KEY
+#   npx wrangler pages secret put CLOUDINARY_API_KEY
+#   npx wrangler pages secret put CLOUDINARY_API_SECRET

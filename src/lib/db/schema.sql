@@ -1,6 +1,8 @@
 -- Cloudflare D1 / SQLite Database Schema for Sri Sadhguru Tours & Travels
 
 -- 1. Reset / Clear existing tables for fresh initialization
+DROP TABLE IF EXISTS expenses;
+DROP TABLE IF EXISTS quotations;
 DROP TABLE IF EXISTS reviews;
 DROP TABLE IF EXISTS duty_slips;
 DROP TABLE IF EXISTS odometer_records;
@@ -139,3 +141,40 @@ CREATE TABLE client_companies (
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- 10. Custom Quotations Table
+CREATE TABLE IF NOT EXISTS quotations (
+  id TEXT PRIMARY KEY,
+  customer_name TEXT NOT NULL,
+  customer_phone TEXT NOT NULL,
+  pickup_address TEXT NOT NULL,
+  drop_address TEXT NOT NULL,
+  gps_lat REAL,
+  gps_lng REAL,
+  distance_km REAL,
+  vehicle_type TEXT NOT NULL,
+  pickup_datetime TEXT NOT NULL,
+  notes TEXT,
+  quoted_price REAL,
+  status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending', 'Quoted', 'Accepted', 'Rejected')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 11. Operational Expenses Table
+CREATE TABLE IF NOT EXISTS expenses (
+  id TEXT PRIMARY KEY,
+  category TEXT NOT NULL,
+  description TEXT NOT NULL,
+  amount REAL NOT NULL,
+  vehicle_number TEXT,
+  driver_name TEXT,
+  expense_date TEXT NOT NULL DEFAULT (datetime('now')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 12. Performance Indexes
+CREATE INDEX IF NOT EXISTS idx_bookings_status_created ON bookings(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_bookings_customer_phone ON bookings(customer_phone);
+CREATE INDEX IF NOT EXISTS idx_users_phone ON users(phone);
+CREATE INDEX IF NOT EXISTS idx_odometer_booking_id ON odometer_records(booking_id);
+CREATE INDEX IF NOT EXISTS idx_duty_slips_booking_id ON duty_slips(booking_id);

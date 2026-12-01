@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { getSession } from "next-auth/react";
 import AdminSidebar from "./components/AdminSidebar";
 import AdminHeader from "./components/AdminHeader";
 import OverviewView from "./views/OverviewView";
@@ -43,6 +45,31 @@ export default function AdminDashboardPage({
 }: {
   initialTab?: AdminTabType;
 } = {}) {
+  const router = useRouter();
+  const [isCheckingAuth, setIsCheckingAuth] = useState<boolean>(true);
+  const [isAuthorized, setIsAuthorized] = useState<boolean>(false);
+
+  useEffect(() => {
+    let mounted = true;
+    getSession()
+      .then((session) => {
+        if (!mounted) return;
+        const user = session?.user as any;
+        if (!user || !["owner", "admin"].includes(user.role)) {
+          router.replace("/login");
+          return;
+        }
+        setIsAuthorized(true);
+        setIsCheckingAuth(false);
+      })
+      .catch(() => {
+        if (mounted) router.replace("/login");
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [router]);
+
   // Navigation & Shell State
   const [activeTab, setActiveTab] = useState<AdminTabType>(initialTab);
   const [visitedTabs, setVisitedTabs] = useState<Set<AdminTabType>>(new Set<AdminTabType>([initialTab]));
@@ -162,8 +189,10 @@ export default function AdminDashboardPage({
   }, []);
 
   useEffect(() => {
-    fetchAllData();
-  }, [fetchAllData]);
+    if (isAuthorized) {
+      fetchAllData();
+    }
+  }, [isAuthorized, fetchAllData]);
 
   // Status Updater
   const handleUpdateStatus = async (id: string, newStatus: BookingItem["status"]) => {
@@ -214,6 +243,17 @@ export default function AdminDashboardPage({
     ).length,
     pendingBookings: counts.pendingBookings,
   };
+
+  if (isCheckingAuth || !isAuthorized) {
+    return (
+      <div className="h-screen bg-neutral-950 text-white flex items-center justify-center p-4 font-sans">
+        <div className="text-center space-y-3">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-amber-400"></div>
+          <p className="text-xs text-neutral-400 font-medium">Verifying Operations Command Access...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-800 dark:text-neutral-100 flex flex-col md:flex-row antialiased font-sans overflow-hidden">

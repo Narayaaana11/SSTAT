@@ -1,42 +1,42 @@
-# Online Booking NextJs Template: Chisfis
+# Sri Sadhguru Tours & Travels (SSTAT)
 
-Welcome to **Chisfis**, a responsive Nextjs template theme tailored for Online booking, Listing, Real Estate, and booking systems. Whether you're running an accommodation service, travel experience, cruise, car rental, real estate, or a travel agency, Chisfis has got you covered.
+Production cab, airport transfer, pilgrimage, and corporate mobility platform for **Sri Sadhguru Tours & Travels** (Hyderabad & Telangana), deployed on **Cloudflare Pages** with **Cloudflare D1**.
 
-![Chisfis Banner](https://i.ibb.co/JqPfydC/b-landing.png) 
+## Architecture
 
-## 🌟 Features
+- **Frontend**: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4.
+- **Edge API**: Cloudflare Pages Functions (`functions/api/[[path]].ts`) backed by Cloudflare D1 (`sadhguru-db`) + HMAC-signed `HttpOnly` session cookies and PBKDF2 password hashing (`src/lib/crypto.ts`).
+- **Lead-Capture & Dispatch**: Quote-request booking flow (`/checkout` → `POST /api/bookings` → `/pay-done` WhatsApp handoff) with 24x7 Admin Operations (`/admin`) and Chauffeur Duty Portal (`/driver`).
 
-- **Responsive Design**: Modern and fresh design across all devices.
-- **Booking & Listing**: Dedicated templates for booking and listing.
-- **30+ Pages**: A plethora of pages to suit all your needs.
-- **Tailwindcss v3.x**: Built on the latest version for a sleek design.
-- **Dark & Light Modes**: Switch between themes seamlessly.
-- **Latest Tech Stack**: NextJs 13.4.x (`app` directory), Typescript, and TailwindCss.
-- **React Ecosystem**: HeadlessUI components, React v.18.x, Google Map React, React-datepicker, and more.
-- **Code Quality**: Proptypes checking, React hooks, and Prettier for a consistent codebase.
-- **Interactive Components**: Over 8 listing cards, modal gallery, checkout pages, and more.
-- **Built-in React Packages**: A collection of essential packages for a smooth development experience.
+## Getting Started
 
-## 📦 In The Box
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Copy `.env.local.example` to `.env.local` and set `NEXTAUTH_SECRET` (minimum 16+ characters).
+3. Run local development:
+   ```bash
+   npm run dev
+   ```
+4. Run unit tests & lint:
+   ```bash
+   npm test
+   npm run lint
+   ```
 
-- Full source code of the theme.
-- All React component files.
-- CSS & SCSS source codes.
-- All plugins & libraries.
-- Comprehensive documentation.
+## Cloudflare Pages & D1 Deployment
 
-## 🚀 Getting Started
-
-1. Clone the repository.
-2. Navigate to the `app` directory.
-3. Install dependencies using `npm install` or `yarn install`.
-4. Run the development server using `npm run dev` or `yarn dev`.
-5. Explore the documentation for more details.
-
-## 🙏 Acknowledgements
-
-A big shoutout to all the libraries, plugins, and assets that made this project possible.
-
----
-
-Crafted with ❤️ by [Hamed Hasan](https://github.com/Hamed-Hasan). Connect with me on [LinkedIn](https://www.linkedin.com/in/hamed-hasan).
+1. Initialize / migrate D1 schema:
+   ```bash
+   npm run cf:d1:init
+   ```
+2. Set production secrets:
+   ```bash
+   npx wrangler pages secret put NEXTAUTH_SECRET
+   npx wrangler pages secret put OPENROUTER_API_KEY
+   ```
+3. Build, bundle, and deploy:
+   ```bash
+   npm run cf:deploy
+   ```

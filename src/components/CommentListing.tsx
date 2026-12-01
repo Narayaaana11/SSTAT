@@ -1,5 +1,6 @@
 import { StarIcon } from "@heroicons/react/24/solid";
 import React, { FC } from "react";
+import Link from "next/link";
 import Avatar from "@/shared/Avatar";
 
 interface CommentListingDataType {
@@ -52,7 +53,7 @@ const CommentListing: FC<CommentListingProps> = ({
                   <span className="text-neutral-500 dark:text-neutral-400 font-normal">
                     {` review in `}
                   </span>
-                  <a href="/">The Lounge & Bar</a>
+                  <Link href="/">The Lounge & Bar</Link>
                 </>
               )}
             </div>

@@ -86,14 +86,14 @@ This gives you zero-maintenance continuous delivery (builds and deploys automati
    | Variable | Value | Description |
    |---|---|---|
    | `NEXTAUTH_URL` | `https://www.srisadhgurutoursandtravels.com` | Base auth URL |
-   | `NEXTAUTH_SECRET` | `srisadhgurutravels_secret_jwt_token_auth_key_2026` | JWT secret |
-   | `OPENROUTER_API_KEY` | `sk-or-v1-...` | OpenRouter AI key |
+   | `NEXTAUTH_SECRET` | *(Set as Secret)* | Random 32+ char JWT secret |
+   | `OPENROUTER_API_KEY` | `sk-or-v1-...` *(Set as Secret)* | OpenRouter AI key |
    | `OPENROUTER_MODEL` | `google/gemini-2.5-flash` | AI model choice |
    | `NODE_VERSION` | `20.18.0` | Node runtime version |
    | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | *(Optional)* | For live map view |
-   | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | `dwi7o19nn` | Image uploads |
-   | `CLOUDINARY_API_KEY` | `549144472596919` | Cloudinary Key |
-   | `CLOUDINARY_API_SECRET` | `AnNiPOszr1R0YCelomUmi9IyuBM` | Cloudinary Secret |
+   | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | `<your-cloud-name>` | Image uploads |
+   | `CLOUDINARY_API_KEY` | *(Set as Secret)* | Cloudinary Key |
+   | `CLOUDINARY_API_SECRET` | *(Set as Secret)* | Cloudinary Secret |
 5. Click **Save and Deploy**.
 
 ---

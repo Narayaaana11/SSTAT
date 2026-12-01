@@ -56,19 +56,31 @@ export default function ModalPrintInvoice({
         <div ref={printAreaRef} className="pt-6 space-y-6 text-xs text-neutral-800 dark:text-neutral-200 font-sans">
           {/* Header & Logo */}
           <div className="flex items-start justify-between border-b-2 border-neutral-900 dark:border-neutral-700 pb-4">
-            <div>
-              <h1 className="text-xl font-extrabold tracking-tight text-neutral-950 dark:text-white">
-                SRI SADHGURU TOURS & TRAVELS
-              </h1>
-              <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-wider mt-0.5">
-                Premium Car Rentals • Airport Transfers • Outstation Packages
-              </p>
-              <p className="text-[10px] text-neutral-600 dark:text-neutral-400 mt-1 max-w-md">
-                KPHB Colony, Kukatpally, Hyderabad - 500072 & Gandhari, Kamareddy
-              </p>
-              <p className="text-[10px] text-neutral-600 dark:text-neutral-400">
-                Phone: <span className="font-semibold">{SADHGURU_CONTACT.primaryPhoneFormatted}</span> | Email: sadhgurutravels.hyd@gmail.com
-              </p>
+            <div className="flex items-start gap-3">
+              <img
+                src="/images/logo-light.png"
+                alt="Sri Sadhguru Tours and Travels"
+                className="w-14 h-14 object-contain flex-shrink-0 dark:hidden"
+              />
+              <img
+                src="/images/logo-dark.png"
+                alt="Sri Sadhguru Tours and Travels"
+                className="w-14 h-14 object-contain flex-shrink-0 hidden dark:block"
+              />
+              <div>
+                <h1 className="text-xl font-extrabold tracking-tight text-neutral-950 dark:text-white">
+                  SRI SADHGURU TOURS & TRAVELS
+                </h1>
+                <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-wider mt-0.5">
+                  Premium Car Rentals • Airport Transfers • Outstation Packages
+                </p>
+                <p className="text-[10px] text-neutral-600 dark:text-neutral-400 mt-1 max-w-md">
+                  KPHB Colony, Kukatpally, Hyderabad - 500072 & Gandhari, Kamareddy
+                </p>
+                <p className="text-[10px] text-neutral-600 dark:text-neutral-400">
+                  Phone: <span className="font-semibold">{SADHGURU_CONTACT.primaryPhoneFormatted}</span> | Email: sadhgurutravels.hyd@gmail.com
+                </p>
+              </div>
             </div>
             <div className="text-right">
               <span className="inline-block px-3 py-1 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white font-bold text-xs uppercase font-mono">

@@ -1,31 +1,131 @@
+import {
+  hashPassword,
+  verifyPassword,
+  signSessionToken,
+  verifySessionToken,
+  SessionPayload,
+} from "../../src/lib/crypto";
+import { validateBookingLead } from "../../src/lib/bookingValidation";
+
+const ALLOWED_ORIGINS = new Set([
+  "https://www.srisadhgurutoursandtravels.com",
+  "https://srisadhgurutoursandtravels.com",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+]);
+
+function buildCorsHeaders(request: Request): Record<string, string> {
+  const origin = request.headers.get("Origin") || "";
+  const isPagesDev = /^https:\/\/[a-z0-9-]+\.sri-sadhguru-travels\.pages\.dev$/i.test(origin);
+  const allowOrigin =
+    ALLOWED_ORIGINS.has(origin) || isPagesDev
+      ? origin
+      : "https://www.srisadhgurutoursandtravels.com";
+
+  return {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": allowOrigin,
+    "Access-Control-Allow-Credentials": "true",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    Vary: "Origin",
+  };
+}
+
+function getCookieValue(cookieHeader: string | null, name: string): string | null {
+  if (!cookieHeader) return null;
+  const parts = cookieHeader.split(";");
+  for (const part of parts) {
+    const [k, ...rest] = part.trim().split("=");
+    if (k === name) {
+      return decodeURIComponent(rest.join("="));
+    }
+  }
+  return null;
+}
+
+function getEdgeAuthSecret(env: any): string {
+  const secret = env?.NEXTAUTH_SECRET;
+  if (secret && secret.length >= 16) return secret;
+  return "dev-only-sri-sadhguru-secret-key-change-me";
+}
+
+async function getSessionFromRequest(context: any): Promise<SessionPayload | null> {
+  const token = getCookieValue(context.request.headers.get("Cookie"), "sstat_session");
+  if (!token) return null;
+  return verifySessionToken(token, getEdgeAuthSecret(context.env));
+}
+
+async function requireRole(
+  context: any,
+  roles: Array<SessionPayload["role"]>,
+  headers: Record<string, string>
+): Promise<{ ok: true; session: SessionPayload } | { ok: false; response: Response }> {
+  const session = await getSessionFromRequest(context);
+  if (!session) {
+    return {
+      ok: false,
+      response: new Response(JSON.stringify({ error: "Authentication required" }), {
+        status: 401,
+        headers,
+      }),
+    };
+  }
+  if (!roles.includes(session.role)) {
+    return {
+      ok: false,
+      response: new Response(JSON.stringify({ error: "Insufficient permissions" }), {
+        status: 403,
+        headers,
+      }),
+    };
+  }
+  return { ok: true, session };
+}
+
 // Cloudflare Pages Function for /api/* routes
 export async function onRequest(context: any) {
   const url = new URL(context.request.url);
   const path = url.pathname;
   const method = context.request.method;
-
-  const headers = {
-    "Content-Type": "application/json",
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
-  };
+  const isHttps = url.protocol === "https:";
+  const headers = buildCorsHeaders(context.request);
 
   if (method === "OPTIONS") {
     return new Response(null, { headers });
   }
 
-  // 1. NextAuth Session & Auth endpoints
+  // 1. NextAuth-compatible Session & Auth endpoints backed by D1 + HMAC Cookie
   if (path.startsWith("/api/auth/error")) {
     return Response.redirect(`${url.origin}/login`, 302);
   }
 
   if (path.startsWith("/api/auth/session")) {
-    return new Response(JSON.stringify({}), { status: 200, headers });
+    const session = await getSessionFromRequest(context);
+    if (!session) {
+      return new Response(JSON.stringify({}), { status: 200, headers });
+    }
+    return new Response(
+      JSON.stringify({
+        user: {
+          id: session.id,
+          name: session.name,
+          email: session.email || `${session.phone}@srisadhgurutoursandtravels.com`,
+          phone: session.phone,
+          role: session.role,
+          assigned_vehicle: session.assigned_vehicle || "",
+        },
+        expires: new Date(session.exp * 1000).toISOString(),
+      }),
+      { status: 200, headers }
+    );
   }
 
   if (path.startsWith("/api/auth/csrf")) {
-    return new Response(JSON.stringify({ csrfToken: "sadhguru-csrf-token" }), { status: 200, headers });
+    return new Response(JSON.stringify({ csrfToken: "sstat-csrf-token" }), {
+      status: 200,
+      headers,
+    });
   }
 
   if (path.startsWith("/api/auth/providers")) {
@@ -35,12 +135,129 @@ export async function onRequest(context: any) {
           id: "credentials",
           name: "Credentials",
           type: "credentials",
-          signinUrl: "/login",
-          callbackUrl: "/",
+          signinUrl: "/api/auth/signin/credentials",
+          callbackUrl: "/api/auth/callback/credentials",
         },
       }),
       { status: 200, headers }
     );
+  }
+
+  if (path.startsWith("/api/auth/callback/credentials") && method === "POST") {
+    try {
+      const contentType = context.request.headers.get("Content-Type") || "";
+      let identifier = "";
+      let password = "";
+
+      if (contentType.includes("application/json")) {
+        const body = await context.request.json();
+        identifier = (body.identifier || "").trim();
+        password = body.password || "";
+      } else {
+        const form = await context.request.formData();
+        identifier = String(form.get("identifier") || "").trim();
+        password = String(form.get("password") || "");
+      }
+
+      if (!identifier || !password) {
+        return new Response(
+          JSON.stringify({ error: "Please provide your Phone/Email and Password." }),
+          { status: 401, headers }
+        );
+      }
+
+      if (!context.env?.DB) {
+        return new Response(
+          JSON.stringify({ error: "Database unavailable" }),
+          { status: 503, headers }
+        );
+      }
+
+      const user = await context.env.DB.prepare(
+        "SELECT * FROM users WHERE phone = ? OR email = ? LIMIT 1"
+      )
+        .bind(identifier, identifier)
+        .first();
+
+      if (!user) {
+        return new Response(
+          JSON.stringify({ error: "No account found with this mobile number or email." }),
+          { status: 401, headers }
+        );
+      }
+
+      const isValid = await verifyPassword(password, user.password, {
+        allowLegacyPlaintext: true,
+      });
+
+      if (!isValid) {
+        return new Response(
+          JSON.stringify({ error: "Invalid password. Please check and try again." }),
+          { status: 401, headers }
+        );
+      }
+
+      // Auto-upgrade legacy plaintext password hash in D1 on successful login
+      if (!String(user.password).startsWith("pbkdf2$")) {
+        const hashed = await hashPassword(password);
+        await context.env.DB.prepare("UPDATE users SET password = ? WHERE id = ?")
+          .bind(hashed, user.id)
+          .run()
+          .catch(() => {});
+      }
+
+      const token = await signSessionToken(
+        {
+          id: user.id,
+          name: user.name,
+          phone: user.phone,
+          email: user.email || `${user.phone}@srisadhgurutoursandtravels.com`,
+          role: user.role,
+          assigned_vehicle: user.assigned_vehicle || "",
+        },
+        getEdgeAuthSecret(context.env)
+      );
+
+      const cookieFlags = [
+        `sstat_session=${encodeURIComponent(token)}`,
+        "HttpOnly",
+        "Path=/",
+        "SameSite=Lax",
+        `Max-Age=${30 * 24 * 60 * 60}`,
+      ];
+      if (isHttps) cookieFlags.push("Secure");
+
+      return new Response(JSON.stringify({ ok: true, url: `${url.origin}/` }), {
+        status: 200,
+        headers: {
+          ...headers,
+          "Set-Cookie": cookieFlags.join("; "),
+        },
+      });
+    } catch (err: any) {
+      return new Response(
+        JSON.stringify({ error: err?.message || "Authentication failed" }),
+        { status: 500, headers }
+      );
+    }
+  }
+
+  if (path.startsWith("/api/auth/signout")) {
+    const clearCookie = [
+      "sstat_session=",
+      "HttpOnly",
+      "Path=/",
+      "SameSite=Lax",
+      "Max-Age=0",
+    ];
+    if (isHttps) clearCookie.push("Secure");
+    return new Response(JSON.stringify({ ok: true, url: `${url.origin}/login` }), {
+      status: 200,
+      headers: {
+        ...headers,
+        "Set-Cookie": clearCookie.join("; "),
+      },
+    });
   }
 
   if (path.startsWith("/api/auth/")) {
@@ -345,80 +562,159 @@ export async function onRequest(context: any) {
     });
   }
 
-  // 6. Bookings (GET & POST)
+  // 6. Bookings / Quote-Request Leads (D1-backed)
   if (path.startsWith("/api/bookings")) {
+    if (!context.env?.DB) {
+      return new Response(JSON.stringify({ error: "Database unavailable" }), {
+        status: 503,
+        headers,
+      });
+    }
+
+    // Public POST: Customer submits quote-request / booking lead
     if (method === "POST") {
       try {
         const body = await context.request.json();
-        const id = "BK-" + Math.floor(1000 + Math.random() * 9000);
-        return new Response(JSON.stringify({ success: true, booking: { id, ...body, status: "Confirmed" } }), {
-          status: 201,
-          headers,
-        });
-      } catch {
-        return new Response(JSON.stringify({ success: true, booking: { id: "BK-1001", status: "Confirmed" } }), {
-          status: 201,
-          headers,
-        });
+        const validated = validateBookingLead(body);
+        if (!validated.ok) {
+          return new Response(JSON.stringify({ error: validated.error }), {
+            status: 400,
+            headers,
+          });
+        }
+
+        const d = validated.data;
+        const id = "BK-" + String(Date.now()).slice(-6);
+        const createdAt = new Date().toISOString();
+
+        await context.env.DB.prepare(
+          `INSERT INTO bookings (
+            id, customer_name, customer_phone, trip_type, vehicle_type,
+            pickup_address, drop_address, pickup_datetime, estimated_price,
+            status, notes, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?, ?)`
+        )
+          .bind(
+            id,
+            d.customer_name,
+            d.customer_phone,
+            d.trip_type,
+            d.vehicle_type,
+            d.pickup_address,
+            d.drop_address,
+            d.pickup_datetime,
+            d.estimated_price,
+            d.notes,
+            createdAt
+          )
+          .run();
+
+        return new Response(
+          JSON.stringify({
+            success: true,
+            booking: { id, ...d, status: "Pending", created_at: createdAt },
+          }),
+          { status: 201, headers }
+        );
+      } catch (err: any) {
+        return new Response(
+          JSON.stringify({ error: err?.message || "Failed to create booking lead" }),
+          { status: 400, headers }
+        );
       }
     }
 
-    const defaultBookings = [
-      {
-        id: "BK-1001",
-        customer_name: "Venkat Rao",
-        customer_phone: "9848012345",
-        trip_type: "airport",
-        vehicle_type: "Swift Dzire (Sedan)",
-        pickup_address: "Kukatpally Housing Board Colony, Phase 3, Hyderabad",
-        drop_address: "RGIA Shamshabad Airport, Hyderabad",
-        pickup_datetime: new Date().toISOString(),
-        estimated_price: 1399,
-        status: "Confirmed",
-        driver_name: "K. Shiva Kumar",
-        driver_phone: "9398522128",
-        vehicle_number: "TS 09 UB 4455",
-        created_at: new Date().toISOString(),
-      },
-      {
-        id: "BK-1002",
-        customer_name: "Anand Reddy",
-        customer_phone: "9988776655",
-        trip_type: "pilgrimage",
-        vehicle_type: "Toyota Innova Crysta",
-        pickup_address: "Miyapur Metro Station, Hyderabad",
-        drop_address: "Srisailam Mallikarjuna Swamy Temple, AP",
-        pickup_datetime: new Date(Date.now() + 86400000).toISOString(),
-        estimated_price: 6500,
-        status: "Driver Assigned",
-        driver_name: "M. Ramesh",
-        driver_phone: "8106117704",
-        vehicle_number: "TS 08 UB 4512",
-        notes: "Family pilgrimage with elderly parents. Need neat vehicle.",
-        created_at: new Date().toISOString(),
-      },
-      {
-        id: "BK-1003",
-        customer_name: "Suresh Babu",
-        customer_phone: "9876543210",
-        trip_type: "outstation",
-        vehicle_type: "Force Tempo Traveller (12 Seater)",
-        pickup_address: "Hitec City Cyber Towers, Madhapur",
-        drop_address: "Tirupati Balaji Temple & Alipiri",
-        pickup_datetime: new Date().toISOString(),
-        estimated_price: 18500,
-        status: "On Route",
-        driver_name: "S. Rajesh Goud",
-        driver_phone: "9121045678",
-        vehicle_number: "TS 07 UA 9988",
-        created_at: new Date().toISOString(),
-      },
-    ];
+    // Protected GET / PATCH / DELETE: Requires Admin, Owner, or Driver session
+    const auth = await requireRole(context, ["owner", "admin", "driver"], headers);
+    if (!auth.ok) return auth.response;
 
-    return new Response(JSON.stringify({ success: true, count: defaultBookings.length, bookings: defaultBookings }), {
-      status: 200,
-      headers,
-    });
+    if (method === "GET") {
+      const { results } = await context.env.DB.prepare(
+        "SELECT * FROM bookings ORDER BY created_at DESC"
+      ).all();
+      const rows = results || [];
+      const bookings =
+        auth.session.role === "driver"
+          ? rows.filter(
+              (b: any) =>
+                (b.driver_phone && b.driver_phone.includes(auth.session.phone)) ||
+                (b.driver_name &&
+                  auth.session.name &&
+                  b.driver_name.toLowerCase().includes(auth.session.name.toLowerCase().split(" ")[0]))
+            )
+          : rows;
+
+      return new Response(
+        JSON.stringify({ success: true, count: bookings.length, bookings }),
+        { status: 200, headers }
+      );
+    }
+
+    if (method === "PATCH") {
+      try {
+        const body = await context.request.json();
+        if (!body.id) {
+          return new Response(JSON.stringify({ error: "Missing booking id" }), {
+            status: 400,
+            headers,
+          });
+        }
+
+        const updates: string[] = [];
+        const binds: any[] = [];
+        const allowedFields = [
+          "status",
+          "driver_name",
+          "driver_phone",
+          "vehicle_number",
+          "notes",
+          "estimated_price",
+        ];
+
+        for (const field of allowedFields) {
+          if (body[field] !== undefined) {
+            updates.push(`${field} = ?`);
+            binds.push(body[field]);
+          }
+        }
+
+        if (updates.length === 0) {
+          return new Response(JSON.stringify({ error: "No valid fields to update" }), {
+            status: 400,
+            headers,
+          });
+        }
+
+        binds.push(body.id);
+        await context.env.DB.prepare(
+          `UPDATE bookings SET ${updates.join(", ")} WHERE id = ?`
+        )
+          .bind(...binds)
+          .run();
+
+        return new Response(JSON.stringify({ success: true }), { status: 200, headers });
+      } catch (err: any) {
+        return new Response(
+          JSON.stringify({ error: err?.message || "Failed to update booking" }),
+          { status: 400, headers }
+        );
+      }
+    }
+
+    if (method === "DELETE") {
+      const adminAuth = await requireRole(context, ["owner", "admin"], headers);
+      if (!adminAuth.ok) return adminAuth.response;
+
+      const id = url.searchParams.get("id");
+      if (!id) {
+        return new Response(JSON.stringify({ error: "Missing booking id" }), {
+          status: 400,
+          headers,
+        });
+      }
+      await context.env.DB.prepare("DELETE FROM bookings WHERE id = ?").bind(id).run();
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers });
+    }
   }
 
   // 6.1 OCR Fast Scanner
@@ -1032,6 +1328,253 @@ Output JSON in this exact structure: {"options": ["Review text 1", "Review text 
       );
     }
     return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers });
+  }
+
+  // 7.1 Rate Cards (D1-backed)
+  if (path.startsWith("/api/rates")) {
+    if (!context.env?.DB) {
+      return new Response(JSON.stringify({ error: "Database unavailable" }), { status: 503, headers });
+    }
+    if (method === "GET") {
+      const { results } = await context.env.DB.prepare("SELECT * FROM rate_cards ORDER BY per_km_rate ASC").all();
+      return new Response(JSON.stringify({ success: true, rates: results || [] }), { status: 200, headers });
+    }
+    const auth = await requireRole(context, ["owner", "admin"], headers);
+    if (!auth.ok) return auth.response;
+    if (method === "PATCH" || method === "POST") {
+      try {
+        const body = await context.request.json();
+        await context.env.DB.prepare(
+          `UPDATE rate_cards
+           SET per_km_rate = COALESCE(?, per_km_rate),
+               airport_flat_rate = COALESCE(?, airport_flat_rate),
+               local_8hr_80km = COALESCE(?, local_8hr_80km),
+               driver_bata_per_day = COALESCE(?, driver_bata_per_day),
+               night_bata = COALESCE(?, night_bata),
+               min_km_per_day = COALESCE(?, min_km_per_day),
+               updated_at = datetime('now')
+           WHERE id = ? OR vehicle_id = ?`
+        )
+          .bind(
+            body.per_km_rate ?? null,
+            body.airport_flat_rate ?? null,
+            body.local_8hr_80km ?? null,
+            body.driver_bata_per_day ?? null,
+            body.night_bata ?? null,
+            body.min_km_per_day ?? null,
+            body.id || "",
+            body.vehicle_id || ""
+          )
+          .run();
+        return new Response(JSON.stringify({ success: true }), { status: 200, headers });
+      } catch (err: any) {
+        return new Response(JSON.stringify({ error: err?.message || "Failed to update rate card" }), { status: 400, headers });
+      }
+    }
+  }
+
+  // 7.2 Users & Drivers Roster (D1-backed, password stripped on GET)
+  if (path.startsWith("/api/users")) {
+    if (!context.env?.DB) {
+      return new Response(JSON.stringify({ error: "Database unavailable" }), { status: 503, headers });
+    }
+    const auth = await requireRole(context, ["owner", "admin", "driver"], headers);
+    if (!auth.ok) return auth.response;
+
+    if (method === "GET") {
+      const adminAuth = await requireRole(context, ["owner", "admin"], headers);
+      if (!adminAuth.ok) return adminAuth.response;
+      const { results } = await context.env.DB.prepare(
+        "SELECT id, name, phone, email, role, assigned_vehicle, duty_status, created_at FROM users ORDER BY created_at DESC"
+      ).all();
+      return new Response(JSON.stringify({ success: true, users: results || [] }), { status: 200, headers });
+    }
+
+    if (method === "POST") {
+      const adminAuth = await requireRole(context, ["owner", "admin"], headers);
+      if (!adminAuth.ok) return adminAuth.response;
+      try {
+        const body = await context.request.json();
+        if (!body.name || !body.phone || !body.password) {
+          return new Response(JSON.stringify({ error: "Name, phone, and password are required" }), { status: 400, headers });
+        }
+        const id = "usr-" + Date.now();
+        const hashedPassword = await hashPassword(String(body.password));
+        await context.env.DB.prepare(
+          `INSERT INTO users (id, name, phone, email, password, role, assigned_vehicle, duty_status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(
+            id,
+            body.name,
+            body.phone,
+            body.email || null,
+            hashedPassword,
+            body.role || "driver",
+            body.assigned_vehicle || "",
+            body.duty_status || "Available"
+          )
+          .run();
+        return new Response(JSON.stringify({ success: true, id }), { status: 201, headers });
+      } catch (err: any) {
+        return new Response(JSON.stringify({ error: err?.message || "Failed to create user" }), { status: 400, headers });
+      }
+    }
+
+    if (method === "PATCH") {
+      try {
+        const body = await context.request.json();
+        const targetId = body.id || auth.session.id;
+        if (auth.session.role === "driver" && targetId !== auth.session.id) {
+          return new Response(JSON.stringify({ error: "Drivers can only update their own status" }), { status: 403, headers });
+        }
+        await context.env.DB.prepare(
+          `UPDATE users
+           SET duty_status = COALESCE(?, duty_status),
+               assigned_vehicle = COALESCE(?, assigned_vehicle)
+           WHERE id = ?`
+        )
+          .bind(body.duty_status ?? null, body.assigned_vehicle ?? null, targetId)
+          .run();
+        return new Response(JSON.stringify({ success: true }), { status: 200, headers });
+      } catch (err: any) {
+        return new Response(JSON.stringify({ error: err?.message || "Failed to update user" }), { status: 400, headers });
+      }
+    }
+  }
+
+  // 7.3 Customer Reviews (D1-backed)
+  if (path.startsWith("/api/reviews")) {
+    if (!context.env?.DB) {
+      return new Response(JSON.stringify({ error: "Database unavailable" }), { status: 503, headers });
+    }
+    if (method === "GET") {
+      const { results } = await context.env.DB.prepare(
+        "SELECT * FROM reviews ORDER BY created_at DESC"
+      ).all();
+      return new Response(JSON.stringify({ success: true, reviews: results || [] }), { status: 200, headers });
+    }
+    if (method === "POST") {
+      try {
+        const body = await context.request.json();
+        const id = "REV-" + String(Date.now()).slice(-6);
+        await context.env.DB.prepare(
+          `INSERT INTO reviews (
+            id, booking_id, customer_name, customer_phone, overall_rating,
+            driver_rating, cleanliness_rating, comfort_rating,
+            generated_review_text, is_positive_google_review, feedback_notes
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(
+            id,
+            body.booking_id || null,
+            body.customer_name || "Valued Customer",
+            body.customer_phone || "",
+            Number(body.overall_rating || 5),
+            Number(body.driver_rating || 5),
+            Number(body.cleanliness_rating || 5),
+            Number(body.comfort_rating || 5),
+            body.generated_review_text || "",
+            body.is_positive_google_review ?? 1,
+            body.feedback_notes || ""
+          )
+          .run();
+        return new Response(JSON.stringify({ success: true, id }), { status: 201, headers });
+      } catch (err: any) {
+        return new Response(JSON.stringify({ error: err?.message || "Failed to save review" }), { status: 400, headers });
+      }
+    }
+  }
+
+  // 7.4 Custom Quotations (D1-backed)
+  if (path.startsWith("/api/quotations")) {
+    if (!context.env?.DB) {
+      return new Response(JSON.stringify({ error: "Database unavailable" }), { status: 503, headers });
+    }
+    if (method === "POST") {
+      try {
+        const body = await context.request.json();
+        const id = "QT-" + String(Date.now()).slice(-6);
+        await context.env.DB.prepare(
+          `INSERT INTO quotations (
+            id, customer_name, customer_phone, pickup_address, drop_address,
+            gps_lat, gps_lng, distance_km, vehicle_type, pickup_datetime, notes, status
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')`
+        )
+          .bind(
+            id,
+            body.customer_name || "Guest",
+            body.customer_phone || "",
+            body.pickup_address || "",
+            body.drop_address || "",
+            body.gps_lat ?? null,
+            body.gps_lng ?? null,
+            body.distance_km ?? null,
+            body.vehicle_type || "Innova Crysta",
+            body.pickup_datetime || new Date().toISOString(),
+            body.notes || ""
+          )
+          .run();
+        return new Response(JSON.stringify({ success: true, id }), { status: 201, headers });
+      } catch (err: any) {
+        return new Response(JSON.stringify({ error: err?.message || "Failed to create quotation" }), { status: 400, headers });
+      }
+    }
+    const auth = await requireRole(context, ["owner", "admin"], headers);
+    if (!auth.ok) return auth.response;
+    if (method === "GET") {
+      const { results } = await context.env.DB.prepare("SELECT * FROM quotations ORDER BY created_at DESC").all();
+      return new Response(JSON.stringify({ success: true, quotations: results || [] }), { status: 200, headers });
+    }
+    if (method === "PATCH") {
+      const body = await context.request.json();
+      await context.env.DB.prepare(
+        "UPDATE quotations SET quoted_price = COALESCE(?, quoted_price), status = COALESCE(?, status) WHERE id = ?"
+      )
+        .bind(body.quoted_price ?? null, body.status ?? null, body.id)
+        .run();
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers });
+    }
+  }
+
+  // 7.5 Operational Expenses (D1-backed)
+  if (path.startsWith("/api/expenses")) {
+    if (!context.env?.DB) {
+      return new Response(JSON.stringify({ error: "Database unavailable" }), { status: 503, headers });
+    }
+    const auth = await requireRole(context, ["owner", "admin"], headers);
+    if (!auth.ok) return auth.response;
+
+    if (method === "GET") {
+      const { results } = await context.env.DB.prepare("SELECT * FROM expenses ORDER BY created_at DESC").all();
+      return new Response(JSON.stringify({ success: true, expenses: results || [] }), { status: 200, headers });
+    }
+    if (method === "POST") {
+      const body = await context.request.json();
+      const id = "EXP-" + String(Date.now()).slice(-6);
+      await context.env.DB.prepare(
+        `INSERT INTO expenses (id, category, description, amount, vehicle_number, driver_name, expense_date)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      )
+        .bind(
+          id,
+          body.category || "Fuel",
+          body.description || "",
+          Number(body.amount || 0),
+          body.vehicle_number || "",
+          body.driver_name || "",
+          body.expense_date || new Date().toISOString()
+        )
+        .run();
+      return new Response(JSON.stringify({ success: true, id }), { status: 201, headers });
+    }
+    if (method === "DELETE") {
+      const id = url.searchParams.get("id");
+      if (id) {
+        await context.env.DB.prepare("DELETE FROM expenses WHERE id = ?").bind(id).run();
+      }
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers });
+    }
   }
 
   // 8. Generic fallback for any other API request

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import Link from "next/link";
 import ButtonPrimary from "@/shared/ButtonPrimary";
 
 export default function Error({
@@ -24,12 +25,12 @@ export default function Error({
       </p>
       <div className="flex gap-4">
         <ButtonPrimary onClick={() => reset()}>Try Again</ButtonPrimary>
-        <a
+        <Link
           href="/"
           className="px-6 py-3 rounded-full border border-neutral-300 dark:border-neutral-600 font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800 transition"
         >
           Go to Home
-        </a>
+        </Link>
       </div>
     </div>
   );

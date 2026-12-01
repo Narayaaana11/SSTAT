@@ -1,14 +1,14 @@
 # Sri Sadhguru Tours & Travels - Master SEO & AEO Optimization Plan
 
 ## Objective
-Elevate Sri Sadhguru Tours & Travels (`https://srisadhgurutravels.in`) to rank #1 on Google Organic Search, Google Maps Local Pack, and AI Answer Engines (Perplexity, ChatGPT, Claude, Gemini) across Hyderabad, Kukatpally, KPHB, Miyapur, Hitec City, Medchal, and major South India pilgrimage routes.
+Elevate Sri Sadhguru Tours & Travels (`https://www.srisadhgurutoursandtravels.com`) to rank #1 on Google Organic Search, Google Maps Local Pack, and AI Answer Engines (Perplexity, ChatGPT, Claude, Gemini) across Hyderabad, Kukatpally, KPHB, Miyapur, Hitec City, Medchal, and major South India pilgrimage routes.
 
 ---
 
 ## Executed 4-Phase Architecture
 
 ### Phase 1: Core Technical SEO & De-Indexation Fix
-- **Canonical Root De-coupling**: Removed blanket `canonical: "https://srisadhgurutravels.in"` from `RootLayout` (`src/app/layout.tsx`). Child pages now declare self-referencing canonical URLs to eliminate duplicate content signals.
+- **Canonical Root De-coupling**: Removed blanket `canonical: "https://www.srisadhgurutoursandtravels.com"` from `RootLayout` (`src/app/layout.tsx`). Child pages now declare self-referencing canonical URLs to eliminate duplicate content signals.
 - **Title Tag Normalization**: Retained `template: "%s | Sri Sadhguru Travels Hyderabad"` in `RootLayout`. Stripped redundant brand suffix patterns from child page titles across all regional and airport landing pages.
 - **Semantic Hierarchy (`<h1>` Injections)**:
   - Homepage (`src/app/(server-components)/SectionHero.tsx`): Primary `<h1>` with keyword enrichment.
