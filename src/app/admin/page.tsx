@@ -343,13 +343,13 @@ export default function AdminDashboardPage({
 
           {visitedTabs.has("tours_cms") && (
             <div className={activeTab === "tours_cms" ? "block" : "hidden"}>
-              <ToursCmsView />
+              <ToursCmsView searchFilter={searchQuery} />
             </div>
           )}
 
           {visitedTabs.has("places_cms") && (
             <div className={activeTab === "places_cms" ? "block" : "hidden"}>
-              <PlacesCmsView />
+              <PlacesCmsView searchFilter={searchQuery} />
             </div>
           )}
 
@@ -377,7 +377,7 @@ export default function AdminDashboardPage({
 
           {visitedTabs.has("expenses") && (
             <div className={activeTab === "expenses" ? "block" : "hidden"}>
-              <ExpensesView />
+              <ExpensesView searchFilter={searchQuery} />
             </div>
           )}
 

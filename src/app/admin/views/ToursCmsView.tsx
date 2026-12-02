@@ -15,7 +15,11 @@ import AdminTablePagination from "../components/AdminTablePagination";
 import ModalTourPackage from "../modals/ModalTourPackage";
 import { TourPackageItem } from "../types";
 
-export default function ToursCmsView() {
+interface ToursCmsViewProps {
+  searchFilter?: string;
+}
+
+export default function ToursCmsView({ searchFilter = "" }: ToursCmsViewProps) {
   const [packages, setPackages] = useState<TourPackageItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeState, setActiveState] = useState<string>("all");
@@ -67,17 +71,23 @@ export default function ToursCmsView() {
     }
   };
 
+  const activeQuery = (searchQuery || searchFilter).trim().toLowerCase();
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeQuery]);
+
   const filteredPackages = useMemo(() => {
     return packages.filter((p) => {
       const matchesState = activeState === "all" || p.state === activeState;
       const matchesQuery =
-        !searchQuery.trim() ||
-        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.tagline.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.state.toLowerCase().includes(searchQuery.toLowerCase());
+        !activeQuery ||
+        p.name.toLowerCase().includes(activeQuery) ||
+        p.tagline.toLowerCase().includes(activeQuery) ||
+        p.state.toLowerCase().includes(activeQuery);
       return matchesState && matchesQuery;
     });
-  }, [packages, activeState, searchQuery]);
+  }, [packages, activeState, activeQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredPackages.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -88,6 +98,7 @@ export default function ToursCmsView() {
 
   const stateTabs = [
     { id: "all", label: "All Packages" },
+    { id: "Telangana", label: "Telangana" },
     { id: "Andhra Pradesh", label: "Andhra Pradesh" },
     { id: "Karnataka", label: "Karnataka" },
     { id: "Tamil Nadu", label: "Tamil Nadu" },

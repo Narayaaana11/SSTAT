@@ -13,15 +13,12 @@ import {
   PencilSquareIcon,
   TagIcon,
   CalendarDaysIcon,
-  ClipboardDocumentCheckIcon,
-  DocumentDuplicateIcon,
   BuildingOfficeIcon,
   XMarkIcon,
   ArrowPathIcon,
 } from "@heroicons/react/24/outline";
 import { FESTIVAL_POSTERS } from "@/data/festivalOffers";
 import { COMPANIES_SERVED } from "@/data/companiesServed";
-import { SADHGURU_CONTACT } from "@/data/sadhguruFleet";
 
 export interface FestivalOffer {
   id: string;
@@ -52,7 +49,7 @@ export default function FestivalsView() {
   const [offers, setOffers] = useState<FestivalOffer[]>([]);
   const [companies, setCompanies] = useState<ClientCompany[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeSubTab, setActiveSubTab] = useState<"posters" | "ai_generator" | "companies">("posters");
+  const [activeSubTab, setActiveSubTab] = useState<"posters" | "companies">("posters");
 
   // Modal State for Create / Edit Festival Offer
   const [isOfferModalOpen, setIsOfferModalOpen] = useState(false);
@@ -72,14 +69,6 @@ export default function FestivalsView() {
   const [isSavingOffer, setIsSavingOffer] = useState(false);
   const [offerActionMsg, setOfferActionMsg] = useState("");
 
-  // AI Prompt Generator Form State
-  const [genFestival, setGenFestival] = useState("Makar Sankranti & Pongal");
-  const [genVehicle, setGenVehicle] = useState("Toyota Innova Crysta & Tempo Traveller");
-  const [genDiscount, setGenDiscount] = useState("Flat ₹500 OFF on Outstation Booking");
-  const [genAudience, setGenAudience] = useState("Family Village Homecoming & Srisailam/Tirupati Yatra");
-  const [copiedPrompt, setCopiedPrompt] = useState(false);
-  const [copiedCopy, setCopiedCopy] = useState(false);
-
   // New Company Form State
   const [newCompanyName, setNewCompanyName] = useState("");
   const [newCompanyIndustry, setNewCompanyIndustry] = useState("Information Technology");
@@ -90,52 +79,51 @@ export default function FestivalsView() {
   // Load from API on mount
   const loadData = async () => {
     setLoading(true);
+    const fallbackOffers = FESTIVAL_POSTERS.map((p) => ({
+      id: p.id,
+      festival_name: p.festivalName,
+      occasion: p.occasion,
+      discount_badge: p.discountBadge,
+      banner_title: p.bannerTitle,
+      description: p.description,
+      recommended_destinations: p.recommendedDestinations,
+      booking_code: p.bookingCode,
+      start_date: p.startDate,
+      end_date: p.endDate,
+      image_url: "",
+      is_active: p.isActive,
+    }));
+    const fallbackCompanies = COMPANIES_SERVED.map((c) => ({
+      id: c.id,
+      name: c.name,
+      industry: c.industry,
+      location: c.location,
+      logo_text: c.logoText,
+      accent_color: c.accentColor,
+      is_active: true,
+    }));
+
     try {
-      // 1. Load Festival Offers
-      const fRes = await fetch("/api/festivals");
-      const fData = await fRes.json();
-      if (fData.success && Array.isArray(fData.offers)) {
-        setOffers(fData.offers);
+      const [fResult, cResult] = await Promise.allSettled([
+        fetch("/api/festivals").then((r) => r.json()),
+        fetch("/api/companies").then((r) => r.json()),
+      ]);
+
+      if (fResult.status === "fulfilled" && fResult.value?.success && Array.isArray(fResult.value.offers)) {
+        setOffers(fResult.value.offers);
       } else {
-        // Fallback to static
-        setOffers(
-          FESTIVAL_POSTERS.map((p) => ({
-            id: p.id,
-            festival_name: p.festivalName,
-            occasion: p.occasion,
-            discount_badge: p.discountBadge,
-            banner_title: p.bannerTitle,
-            description: p.description,
-            recommended_destinations: p.recommendedDestinations,
-            booking_code: p.bookingCode,
-            start_date: p.startDate,
-            end_date: p.endDate,
-            image_url: "",
-            is_active: p.isActive,
-          }))
-        );
+        setOffers(fallbackOffers);
       }
 
-      // 2. Load Client Companies
-      const cRes = await fetch("/api/companies");
-      const cData = await cRes.json();
-      if (cData.success && Array.isArray(cData.companies)) {
-        setCompanies(cData.companies);
+      if (cResult.status === "fulfilled" && cResult.value?.success && Array.isArray(cResult.value.companies)) {
+        setCompanies(cResult.value.companies);
       } else {
-        setCompanies(
-          COMPANIES_SERVED.map((c) => ({
-            id: c.id,
-            name: c.name,
-            industry: c.industry,
-            location: c.location,
-            logo_text: c.logoText,
-            accent_color: c.accentColor,
-            is_active: true,
-          }))
-        );
+        setCompanies(fallbackCompanies);
       }
     } catch (err) {
       console.warn("Failed to load festival data from API, using fallback:", err);
+      setOffers(fallbackOffers);
+      setCompanies(fallbackCompanies);
     } finally {
       setLoading(false);
     }
@@ -210,11 +198,13 @@ export default function FestivalsView() {
             is_active: true,
           }),
         });
-        const data = await res.json();
-        if (data.success && data.offer) {
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.success && data.offer) {
           setOffers((prev) => [data.offer, ...prev]);
           setIsOfferModalOpen(false);
           setOfferActionMsg("Festival offer created successfully!");
+        } else {
+          alert(data?.error || "Failed to create festival offer.");
         }
       } else if (modalMode === "edit" && editingOfferId) {
         const res = await fetch("/api/festivals", {
@@ -226,6 +216,7 @@ export default function FestivalsView() {
             recommended_destinations: destinationsArray,
           }),
         });
+        const data = await res.json().catch(() => null);
         if (res.ok) {
           setOffers((prev) =>
             prev.map((o) =>
@@ -240,6 +231,8 @@ export default function FestivalsView() {
           );
           setIsOfferModalOpen(false);
           setOfferActionMsg("Festival offer updated successfully!");
+        } else {
+          alert(data?.error || "Failed to update festival offer.");
         }
       }
     } catch (err: any) {
@@ -338,32 +331,6 @@ export default function FestivalsView() {
     }
   };
 
-  // Generated text and prompt
-  const generatedAiImagePrompt = `High-resolution professional 8K marketing poster for "SRI SADHGURU TOURS & TRAVELS" celebrating ${genFestival}. A pristine modern white luxury commercial ${genVehicle} with official yellow commercial number plates and vibrant celebratory flower garlands, driving on a smooth 4-lane South India highway during golden sunrise. In the background, majestic temple gopurams of Srisailam / Tirupati rise amidst lush green rural landscapes. Clean bold banner header with typography reading "SRI SADHGURU TOURS & TRAVELS" in ALL CAPS, with gold/saffron badge: "${genDiscount}". Bottom contact banner displays phone numbers: "+91 81061 17704 / +91 93985 22128". Ultra-photorealistic, festive lighting, 8k commercial photography style.`;
-
-  const generatedSocialMediaCopy = `✨ *SRI SADHGURU TOURS & TRAVELS* ✨
-🎊 *${genFestival.toUpperCase()} FESTIVAL SPECIAL OFFER!* 🎊
---------------------------------------------------
-Heading home for the festivities or planning a holy pilgrimage with family?
-Travel in complete luxury, safety, and comfort with Hyderabad's #1 rated travels!
-
-🚗 *Featured Fleet:* ${genVehicle}
-🎁 *Special Offer:* ${genDiscount}
-🎯 *Ideal For:* ${genAudience}
-
-✅ 100% Sanitized AC Vehicles (Swift Dzire, Innova Crysta, 12/17s Tempo Travellers & Luxury Buses)
-✅ Senior Hill-Trained Verified Chauffeurs
-✅ Zero Surge Guaranteed Rates & No Advance Required
-✅ Doorstep Pickup across Kukatpally, KPHB, Miyapur, Hitec City & Airport
-
-📞 *Call 24x7 for Instant Booking:*
-📱 +91 ${SADHGURU_CONTACT.primaryPhone}
-📱 +91 ${SADHGURU_CONTACT.secondaryPhone}
-💬 *WhatsApp Booking:* https://wa.me/${SADHGURU_CONTACT.whatsappNumber}
-🌐 *Website:* https://www.srisadhgurutoursandtravels.com
-
-#SriSadhguruTravels #SankrantiTravel #HyderabadCabs #InnovaCrysta #TempoTraveller #SrisailamTirupati`;
-
   return (
     <div className="space-y-6">
       {/* Top Header & Sub-Tab Bar */}
@@ -378,7 +345,7 @@ Travel in complete luxury, safety, and comfort with Hyderabad's #1 rated travels
             </h2>
           </div>
           <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-            Manage seasonal festival discounts, generate branded marketing templates with AI, and manage &quot;Companies We&apos;ve Served&quot; marquee logos connected to D1.
+            Manage seasonal festival discounts and &quot;Companies We&apos;ve Served&quot; marquee logos connected to D1.
           </p>
         </div>
 
@@ -394,18 +361,6 @@ Travel in complete luxury, safety, and comfort with Hyderabad's #1 rated travels
               }`}
             >
               <span>Festival Offers ({offers.length})</span>
-            </button>
-
-            <button
-              onClick={() => setActiveSubTab("ai_generator")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 ${
-                activeSubTab === "ai_generator"
-                  ? "bg-white dark:bg-neutral-900 text-amber-600 dark:text-amber-400 shadow-sm"
-                  : "text-neutral-600 dark:text-neutral-400 hover:text-neutral-900"
-              }`}
-            >
-              <SparklesIcon className="w-3.5 h-3.5" />
-              <span>AI Prompt Tool</span>
             </button>
 
             <button
@@ -556,132 +511,7 @@ Travel in complete luxury, safety, and comfort with Hyderabad's #1 rated travels
         </div>
       )}
 
-      {/* SUB-TAB 2: BUILT-IN AI POSTER PROMPT & TEMPLATE GENERATOR */}
-      {activeSubTab === "ai_generator" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5 p-5 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-sm space-y-4">
-            <h3 className="font-black text-base uppercase text-neutral-900 dark:text-white flex items-center gap-1.5">
-              <SparklesIcon className="w-4 h-4 text-amber-500" />
-              <span>Configure Festival Campaign</span>
-            </h3>
-
-            <div>
-              <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300 block mb-1">
-                Festival or Occasion
-              </label>
-              <SelectDropdown
-                value={genFestival}
-                onChange={setGenFestival}
-                buttonClassName="px-3 py-2 rounded-xl text-xs"
-                options={[
-                  "Makar Sankranti & Pongal",
-                  "Dasara & Durga Navratri Yatra",
-                  "Diwali Festival of Lights",
-                  "Ugadi Telugu New Year",
-                  "Telangana Bonalu Jathara",
-                  "New Year 2027 Pilgrimage",
-                  "Mahashivaratri Srisailam Special",
-                ]}
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300 block mb-1">
-                Featured Vehicle Fleet
-              </label>
-              <SelectDropdown
-                value={genVehicle}
-                onChange={setGenVehicle}
-                buttonClassName="px-3 py-2 rounded-xl text-xs"
-                options={[
-                  "Toyota Innova Crysta & Tempo Traveller",
-                  "Swift Dzire & Maruti Ertiga",
-                  "Force Urbania Executive Luxury Van",
-                  "32 to 50 Seater Luxury AC Bus",
-                ]}
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300 block mb-1">
-                Discount Offer / Offer Badge
-              </label>
-              <input
-                type="text"
-                value={genDiscount}
-                onChange={(e) => setGenDiscount(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-xs font-medium text-neutral-900 dark:text-white outline-none focus:border-amber-500"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300 block mb-1">
-                Target Route & Purpose
-              </label>
-              <input
-                type="text"
-                value={genAudience}
-                onChange={(e) => setGenAudience(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-xs font-medium text-neutral-900 dark:text-white outline-none focus:border-amber-500"
-              />
-            </div>
-          </div>
-
-          <div className="lg:col-span-7 space-y-4">
-            <div className="p-5 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-sm space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider text-amber-500 flex items-center gap-1.5">
-                  <SparklesIcon className="w-4 h-4" />
-                  <span>1. AI Image Generator Prompt (Midjourney / DALL-E / Gemini)</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(generatedAiImagePrompt);
-                    setCopiedPrompt(true);
-                    setTimeout(() => setCopiedPrompt(false), 2000);
-                  }}
-                  className="px-2.5 py-1 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 text-xs font-bold flex items-center gap-1 transition"
-                >
-                  <DocumentDuplicateIcon className="w-3.5 h-3.5" />
-                  <span>{copiedPrompt ? "Copied!" : "Copy Prompt"}</span>
-                </button>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 font-mono text-[11px] text-neutral-700 dark:text-neutral-300 leading-relaxed max-h-40 overflow-y-auto">
-                {generatedAiImagePrompt}
-              </div>
-            </div>
-
-            <div className="p-5 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-sm space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                  <ClipboardDocumentCheckIcon className="w-4 h-4" />
-                  <span>2. Ready WhatsApp & Social Marketing Copy</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(generatedSocialMediaCopy);
-                    setCopiedCopy(true);
-                    setTimeout(() => setCopiedCopy(false), 2000);
-                  }}
-                  className="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1 transition shadow-sm"
-                >
-                  <DocumentDuplicateIcon className="w-3.5 h-3.5" />
-                  <span>{copiedCopy ? "Copied Copy!" : "Copy WhatsApp Text"}</span>
-                </button>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 font-mono text-[11px] text-neutral-700 dark:text-neutral-300 leading-relaxed whitespace-pre-wrap max-h-52 overflow-y-auto">
-                {generatedSocialMediaCopy}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* SUB-TAB 3: COMPANIES WE'VE SERVED CRUD MANAGER */}
+      {/* SUB-TAB 2: COMPANIES WE'VE SERVED CRUD MANAGER */}
       {activeSubTab === "companies" && (
         <div className="space-y-6">
           <form

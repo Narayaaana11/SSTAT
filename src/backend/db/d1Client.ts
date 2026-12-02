@@ -1,5 +1,7 @@
 import fs from "fs";
 import path from "path";
+import { FESTIVAL_POSTERS } from "@/data/festivalOffers";
+import { COMPANIES_SERVED } from "@/data/companiesServed";
 
 export interface BookingRecord {
   id: string;
@@ -704,7 +706,7 @@ function readLocalDb(): LocalDatabaseState {
       ];
       changed = true;
     }
-    if (!parsed.places_hubs) {
+    if (!parsed.places_hubs || parsed.places_hubs.length === 0) {
       parsed.places_hubs = [
         {
           id: "hub-1",
@@ -772,7 +774,7 @@ function readLocalDb(): LocalDatabaseState {
       ];
       changed = true;
     }
-    if (!parsed.tour_packages) {
+    if (!parsed.tour_packages || parsed.tour_packages.length === 0) {
       parsed.tour_packages = [
         {
           id: "pkg-srisailam",
@@ -1883,7 +1885,25 @@ export const d1Client = {
   // --- Festival Offers ---
   async getFestivalOffers(): Promise<FestivalOfferRecord[]> {
     const db = readLocalDb();
-    return db.festival_offers || [];
+    if (!db.festival_offers || db.festival_offers.length === 0) {
+      db.festival_offers = FESTIVAL_POSTERS.map((p) => ({
+        id: p.id,
+        festival_name: p.festivalName,
+        occasion: p.occasion,
+        discount_badge: p.discountBadge,
+        banner_title: p.bannerTitle,
+        description: p.description,
+        recommended_destinations: p.recommendedDestinations,
+        booking_code: p.bookingCode,
+        start_date: p.startDate,
+        end_date: p.endDate,
+        image_url: "",
+        is_active: p.isActive,
+        created_at: new Date().toISOString(),
+      }));
+      writeLocalDb(db);
+    }
+    return db.festival_offers;
   },
 
   async createFestivalOffer(data: Omit<FestivalOfferRecord, "id" | "created_at">): Promise<FestivalOfferRecord> {
@@ -1926,7 +1946,20 @@ export const d1Client = {
   // --- Client Companies ---
   async getClientCompanies(): Promise<ClientCompanyRecord[]> {
     const db = readLocalDb();
-    return db.client_companies || [];
+    if (!db.client_companies || db.client_companies.length === 0) {
+      db.client_companies = COMPANIES_SERVED.map((c) => ({
+        id: c.id,
+        name: c.name,
+        industry: c.industry,
+        location: c.location,
+        logo_text: c.logoText,
+        accent_color: c.accentColor,
+        is_active: true,
+        created_at: new Date().toISOString(),
+      }));
+      writeLocalDb(db);
+    }
+    return db.client_companies;
   },
 
   async createClientCompany(data: Omit<ClientCompanyRecord, "id" | "created_at">): Promise<ClientCompanyRecord> {

@@ -16,7 +16,11 @@ import ModalExpense from "../modals/ModalExpense";
 import { ExpenseItem } from "../types";
 import { SpotlightCard, AnimatedCounter } from "@/components/reactbits";
 
-export default function ExpensesView() {
+interface ExpensesViewProps {
+  searchFilter?: string;
+}
+
+export default function ExpensesView({ searchFilter = "" }: ExpensesViewProps) {
   const [expenses, setExpenses] = useState<ExpenseItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -65,20 +69,25 @@ export default function ExpensesView() {
     { id: "Tyres, Oil & Spares", label: "Tyres & Spares" },
   ];
 
+  const activeQuery = (searchQuery || searchFilter).trim().toLowerCase();
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeQuery]);
+
   const filteredExpenses = useMemo(() => {
     return expenses.filter((e) => {
       const matchesCategory = selectedCategory === "all" || e.category === selectedCategory;
-      const q = searchQuery.toLowerCase();
       const matchesSearch =
-        !searchQuery.trim() ||
-        e.vehicle_number?.toLowerCase().includes(q) ||
-        e.vehicle_name?.toLowerCase().includes(q) ||
-        e.driver_name?.toLowerCase().includes(q) ||
-        e.category?.toLowerCase().includes(q) ||
-        e.notes?.toLowerCase().includes(q);
+        !activeQuery ||
+        e.vehicle_number?.toLowerCase().includes(activeQuery) ||
+        e.vehicle_name?.toLowerCase().includes(activeQuery) ||
+        e.driver_name?.toLowerCase().includes(activeQuery) ||
+        e.category?.toLowerCase().includes(activeQuery) ||
+        e.notes?.toLowerCase().includes(activeQuery);
       return matchesCategory && matchesSearch;
     });
-  }, [expenses, selectedCategory, searchQuery]);
+  }, [expenses, selectedCategory, activeQuery]);
 
   const totalAmount = useMemo(() => {
     return filteredExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
@@ -114,27 +123,26 @@ export default function ExpensesView() {
       alert("No expenses to export.");
       return;
     }
+    const escapeCsvCell = (cell: string | number | undefined) => {
+      const str = String(cell ?? "");
+      return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+    };
     const headers = ["ID", "Date", "Vehicle", "Model", "Category", "Driver", "Amount", "Mode", "Status", "Notes"];
-    const rows = filteredExpenses.map((e) => [
-      e.id,
-      e.date,
-      e.vehicle_number,
-      `"${e.vehicle_name || ""}"`,
-      `"${e.category}"`,
-      `"${e.driver_name || ""}"`,
-      e.amount,
-      e.payment_mode,
-      e.status,
-      `"${(e.notes || "").replace(/"/g, '""')}"`,
-    ]);
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
+    const rows = filteredExpenses.map((e) =>
+      [e.id, e.date, e.vehicle_number, e.vehicle_name, e.category, e.driver_name, e.amount, e.payment_mode, e.status, e.notes]
+        .map(escapeCsvCell)
+        .join(",")
+    );
+    const csvContent = [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
+    link.setAttribute("href", url);
     link.setAttribute("download", `sstat_expenses_${new Date().toISOString().split("T")[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (

@@ -16,7 +16,11 @@ import AdminTablePagination from "../components/AdminTablePagination";
 import ModalPlaceHub from "../modals/ModalPlaceHub";
 import { PlaceHubItem } from "../types";
 
-export default function PlacesCmsView() {
+interface PlacesCmsViewProps {
+  searchFilter?: string;
+}
+
+export default function PlacesCmsView({ searchFilter = "" }: PlacesCmsViewProps) {
   const [hubs, setHubs] = useState<PlaceHubItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -67,13 +71,18 @@ export default function PlacesCmsView() {
     }
   };
 
+  const activeQuery = (searchQuery || searchFilter).trim().toLowerCase();
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeQuery]);
+
   const filteredHubs = useMemo(() => {
     return hubs.filter((h) => {
-      if (!searchQuery.trim()) return true;
-      const q = searchQuery.toLowerCase();
-      return h.name.toLowerCase().includes(q) || h.href.toLowerCase().includes(q);
+      if (!activeQuery) return true;
+      return h.name.toLowerCase().includes(activeQuery) || h.href.toLowerCase().includes(activeQuery);
     });
-  }, [hubs, searchQuery]);
+  }, [hubs, activeQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredHubs.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);

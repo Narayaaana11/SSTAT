@@ -87,7 +87,7 @@ export default function AdminHeader({
     },
     festivals: {
       title: "Festival Posters, Offers & Client Logos",
-      subtitle: "Manage seasonal festival campaigns, generate AI promo banners, and manage corporate logos",
+      subtitle: "Manage seasonal festival campaigns and corporate client logos",
     },
     reviews: {
       title: "AI Reputation Shield",
