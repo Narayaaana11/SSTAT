@@ -2,9 +2,20 @@ import { NextRequest } from "next/server";
 import { bookingService } from "@/backend/services/bookingService";
 import { apiSuccess, apiError } from "@/backend/utils/apiResponse";
 
-export async function handleGetBookings() {
+export async function handleGetBookings(req?: NextRequest) {
   try {
     const bookings = await bookingService.getAllBookings();
+    const lookup = req ? new URL(req.url).searchParams.get("lookup")?.trim() : undefined;
+    if (lookup) {
+      const q = lookup.toLowerCase();
+      const digits = lookup.replace(/[^0-9]/g, "");
+      const filtered = bookings.filter(
+        (b: any) =>
+          b.id?.toLowerCase() === q ||
+          (digits && b.customer_phone?.replace(/[^0-9]/g, "").endsWith(digits))
+      );
+      return apiSuccess({ bookings: filtered });
+    }
     return apiSuccess({ bookings });
   } catch (err: any) {
     return apiError(err.message || "Failed to fetch bookings.", 500);

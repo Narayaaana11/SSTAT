@@ -6,8 +6,8 @@ import {
   handleDeleteBooking,
 } from "@/backend";
 
-export async function GET() {
-  return handleGetBookings();
+export async function GET(req: NextRequest) {
+  return handleGetBookings(req);
 }
 
 export async function POST(req: NextRequest) {

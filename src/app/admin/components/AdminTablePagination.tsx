@@ -1,6 +1,7 @@
 "use client";
 
 import React, { FC } from "react";
+import SelectDropdown from "@/shared/SelectDropdown";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -72,17 +73,13 @@ const AdminTablePagination: FC<AdminTablePaginationProps> = ({
 
         <div className="flex items-center gap-1.5 sm:gap-2">
           <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-400">Rows:</span>
-          <select
-            value={pageSize}
-            onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 font-bold text-[11px] sm:text-xs outline-none shadow-2xs hover:border-primary-500 focus:border-primary-500 transition-colors"
-          >
-            {pageSizeOptions.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
+          <SelectDropdown
+            value={String(pageSize)}
+            onChange={(val) => onPageSizeChange(Number(val))}
+            className="w-20"
+            buttonClassName="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl bg-white dark:bg-neutral-800 font-bold text-[11px] sm:text-xs"
+            options={pageSizeOptions.map((opt) => ({ value: String(opt), label: String(opt) }))}
+          />
         </div>
       </div>
 

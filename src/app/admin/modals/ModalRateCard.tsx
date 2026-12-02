@@ -1,5 +1,7 @@
 "use client";
 
+import SelectDropdown from "@/shared/SelectDropdown";
+
 import React, { useState } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { SADHGURU_FLEET } from "@/data/sadhguruFleet";
@@ -98,17 +100,14 @@ export default function ModalRateCard({
             <label className="block font-bold text-neutral-700 dark:text-neutral-300 mb-1">
               Select Vehicle Tier
             </label>
-            <select
+            <SelectDropdown
               value={selectedVehicleId}
-              onChange={(e) => handleVehicleChange(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-2xl bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white font-medium outline-none"
-            >
-              {SADHGURU_FLEET.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name} ({f.category})
-                </option>
-              ))}
-            </select>
+              onChange={handleVehicleChange}
+              options={SADHGURU_FLEET.map((f) => ({
+                value: f.id,
+                label: `${f.name} (${f.category})`,
+              }))}
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3.5">

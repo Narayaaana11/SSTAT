@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { SADHGURU_FLEET } from "@/data/sadhguruFleet";
 import { RateCardItem } from "../types";
+import SelectDropdown from "@/shared/SelectDropdown";
+import DateTimePicker from "@/shared/DateTimePicker";
 
 interface ModalNewBookingProps {
   isOpen: boolean;
@@ -138,32 +140,29 @@ export default function ModalNewBooking({
               <label className="block font-bold text-neutral-700 dark:text-neutral-300 mb-1">
                 Trip Classification
               </label>
-              <select
+              <SelectDropdown
                 value={tripType}
-                onChange={(e) => setTripType(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-2xl bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white outline-none font-medium"
-              >
-                <option value="airport">Airport Transfer (Shamshabad)</option>
-                <option value="outstation">Outstation Round-Trip</option>
-                <option value="local">Local City (8hr / 80km)</option>
-                <option value="pilgrimage">Temple Pilgrimage</option>
-              </select>
+                onChange={setTripType}
+                options={[
+                  { value: "airport", label: "Airport Transfer (Shamshabad)" },
+                  { value: "outstation", label: "Outstation Round-Trip" },
+                  { value: "local", label: "Local City (8hr / 80km)" },
+                  { value: "pilgrimage", label: "Temple Pilgrimage" },
+                ]}
+              />
             </div>
             <div>
               <label className="block font-bold text-neutral-700 dark:text-neutral-300 mb-1">
                 Vehicle Model
               </label>
-              <select
+              <SelectDropdown
                 value={vehicleId}
-                onChange={(e) => setVehicleId(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-2xl bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white outline-none font-medium"
-              >
-                {SADHGURU_FLEET.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name} ({f.capacity})
-                  </option>
-                ))}
-              </select>
+                onChange={setVehicleId}
+                options={SADHGURU_FLEET.map((f) => ({
+                  value: f.id,
+                  label: `${f.name} (${f.capacity})`,
+                }))}
+              />
             </div>
           </div>
 
@@ -200,12 +199,10 @@ export default function ModalNewBooking({
               <label className="block font-bold text-neutral-700 dark:text-neutral-300 mb-1">
                 Pickup Date & Time
               </label>
-              <input
-                type="datetime-local"
-                required
+              <DateTimePicker
+                mode="datetime"
                 value={pickupDateTime}
-                onChange={(e) => setPickupDateTime(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-2xl bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white outline-none font-medium"
+                onChange={setPickupDateTime}
               />
             </div>
             <div>

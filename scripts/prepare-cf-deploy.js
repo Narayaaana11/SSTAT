@@ -49,6 +49,11 @@ function copyAppFiles(src, relativePath = "") {
         const destPath = path.join(outDir, rel);
         fs.mkdirSync(path.dirname(destPath), { recursive: true });
         fs.copyFileSync(srcPath, destPath);
+      } else if (entry.name === "sitemap.xml.body" || entry.name === "robots.txt.body") {
+        const cleanName = entry.name.replace(/\.body$/, "");
+        const destPath = path.join(outDir, path.dirname(rel), cleanName);
+        fs.mkdirSync(path.dirname(destPath), { recursive: true });
+        fs.copyFileSync(srcPath, destPath);
       }
     }
   }

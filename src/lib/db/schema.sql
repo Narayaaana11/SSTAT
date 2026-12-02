@@ -1,6 +1,11 @@
 -- Cloudflare D1 / SQLite Database Schema for Sri Sadhguru Tours & Travels
 
 -- 1. Reset / Clear existing tables for fresh initialization
+DROP TABLE IF EXISTS gps_pings;
+DROP TABLE IF EXISTS fleet_vehicles;
+DROP TABLE IF EXISTS places_cms;
+DROP TABLE IF EXISTS tours_cms;
+DROP TABLE IF EXISTS routes_cms;
 DROP TABLE IF EXISTS expenses;
 DROP TABLE IF EXISTS quotations;
 DROP TABLE IF EXISTS reviews;
@@ -85,15 +90,20 @@ CREATE TABLE duty_slips (
 -- 6. Odometer Audit & Auto-Verified Mileage Log (No image storage needed)
 CREATE TABLE odometer_records (
   id TEXT PRIMARY KEY,
-  booking_id TEXT NOT NULL,
+  booking_id TEXT NOT NULL UNIQUE,
   driver_id TEXT,
   driver_name TEXT NOT NULL,
   vehicle_number TEXT NOT NULL,
   start_km REAL NOT NULL,
   end_km REAL DEFAULT 0,
   total_km REAL DEFAULT 0,
-  status TEXT NOT NULL DEFAULT 'Auto_Approved' CHECK(status IN ('Dispatched', 'Auto_Approved', 'Customer_Confirmed')),
+  start_photo_url TEXT DEFAULT '',
+  end_photo_url TEXT DEFAULT '',
+  rejection_reason TEXT,
+  status TEXT NOT NULL DEFAULT 'Auto_Approved' CHECK(status IN ('Dispatched', 'Start_Submitted', 'Auto_Approved', 'Admin_Approved', 'Admin_Rejected', 'Customer_Confirmed')),
   customer_otp_verified INTEGER DEFAULT 1,
+  start_time TEXT,
+  end_time TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   completed_at TEXT
 );
@@ -118,14 +128,16 @@ CREATE TABLE reviews (
 -- 8. Festival Offers & Promotional Banners Table
 CREATE TABLE festival_offers (
   id TEXT PRIMARY KEY,
-  title TEXT NOT NULL,
   festival_name TEXT NOT NULL,
-  discount_text TEXT NOT NULL,
-  code TEXT NOT NULL UNIQUE,
-  valid_dates TEXT NOT NULL,
-  fleet_applicable TEXT NOT NULL,
-  image_url TEXT NOT NULL,
+  occasion TEXT NOT NULL DEFAULT '',
+  discount_badge TEXT NOT NULL,
+  banner_title TEXT NOT NULL,
   description TEXT,
+  recommended_destinations TEXT DEFAULT '',
+  booking_code TEXT NOT NULL UNIQUE,
+  start_date TEXT NOT NULL DEFAULT '',
+  end_date TEXT NOT NULL DEFAULT '',
+  image_url TEXT DEFAULT '',
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -163,18 +175,104 @@ CREATE TABLE IF NOT EXISTS quotations (
 -- 11. Operational Expenses Table
 CREATE TABLE IF NOT EXISTS expenses (
   id TEXT PRIMARY KEY,
+  date TEXT NOT NULL DEFAULT (date('now')),
   category TEXT NOT NULL,
-  description TEXT NOT NULL,
+  description TEXT DEFAULT '',
   amount REAL NOT NULL,
   vehicle_number TEXT,
+  vehicle_name TEXT DEFAULT '',
   driver_name TEXT,
+  payment_mode TEXT DEFAULT 'Cash',
+  receipt_url TEXT DEFAULT '',
+  notes TEXT DEFAULT '',
+  status TEXT DEFAULT 'Paid',
   expense_date TEXT NOT NULL DEFAULT (datetime('now')),
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- 12. Performance Indexes
+-- 12. Dynamic Routes CMS Table
+CREATE TABLE IF NOT EXISTS routes_cms (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  from_location TEXT NOT NULL,
+  to_location TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'outstation_route',
+  distance_km REAL NOT NULL DEFAULT 0,
+  sedan_price REAL NOT NULL DEFAULT 0,
+  suv_price REAL NOT NULL DEFAULT 0,
+  tt_price REAL NOT NULL DEFAULT 0,
+  description TEXT DEFAULT '',
+  is_published INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 13. Tour Packages CMS Table
+CREATE TABLE IF NOT EXISTS tours_cms (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  tagline TEXT NOT NULL,
+  state TEXT NOT NULL,
+  image TEXT DEFAULT '/images/srisailam-dam.jpg',
+  dist TEXT DEFAULT '250 KM',
+  days TEXT DEFAULT '1-2 Days',
+  price REAL,
+  features TEXT DEFAULT '[]',
+  is_published INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 14. Places & Operational Hubs CMS Table
+CREATE TABLE IF NOT EXISTS places_cms (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  href TEXT NOT NULL DEFAULT '/shamshabad-airport-taxi',
+  count INTEGER NOT NULL DEFAULT 100,
+  thumbnail TEXT DEFAULT '/images/hubs/shamshabad-airport.jpg',
+  is_published INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 15. Fleet Catalog Table
+CREATE TABLE IF NOT EXISTS fleet_vehicles (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  capacity TEXT NOT NULL DEFAULT '4+1 Passenger',
+  luggage TEXT NOT NULL DEFAULT '2 Large Bags',
+  ac INTEGER NOT NULL DEFAULT 1,
+  image TEXT DEFAULT '/images/fleet/swift-dzire.jpg',
+  per_km_rate REAL NOT NULL DEFAULT 12,
+  airport_flat_rate REAL NOT NULL DEFAULT 1299,
+  local_8hr_80km REAL NOT NULL DEFAULT 2199,
+  driver_bata_per_day REAL NOT NULL DEFAULT 500,
+  night_bata REAL NOT NULL DEFAULT 300,
+  min_km_per_day REAL NOT NULL DEFAULT 300,
+  extra_hour_rate REAL NOT NULL DEFAULT 150,
+  extra_km_rate REAL NOT NULL DEFAULT 12,
+  features TEXT DEFAULT '[]',
+  description TEXT DEFAULT '',
+  best_for TEXT DEFAULT '',
+  is_published INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 16. Live GPS Telemetry Table
+CREATE TABLE IF NOT EXISTS gps_pings (
+  id TEXT PRIMARY KEY,
+  booking_id TEXT DEFAULT '',
+  driver_id TEXT NOT NULL UNIQUE,
+  driver_name TEXT NOT NULL,
+  vehicle_number TEXT NOT NULL,
+  latitude REAL NOT NULL,
+  longitude REAL NOT NULL,
+  speed REAL DEFAULT 0,
+  heading REAL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 17. Performance Indexes
 CREATE INDEX IF NOT EXISTS idx_bookings_status_created ON bookings(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_bookings_customer_phone ON bookings(customer_phone);
 CREATE INDEX IF NOT EXISTS idx_users_phone ON users(phone);
-CREATE INDEX IF NOT EXISTS idx_odometer_booking_id ON odometer_records(booking_id);
-CREATE INDEX IF NOT EXISTS idx_duty_slips_booking_id ON duty_slips(booking_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_odometer_booking_id ON odometer_records(booking_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_duty_slips_booking_id ON duty_slips(booking_id);

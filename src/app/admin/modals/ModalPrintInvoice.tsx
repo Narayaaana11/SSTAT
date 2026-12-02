@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef } from "react";
+import Image from "next/image";
 import { XMarkIcon, PrinterIcon } from "@heroicons/react/24/outline";
 import { DutySlipItem } from "../types";
 import { SADHGURU_CONTACT } from "@/data/sadhguruFleet";
@@ -57,14 +58,18 @@ export default function ModalPrintInvoice({
           {/* Header & Logo */}
           <div className="flex items-start justify-between border-b-2 border-neutral-900 dark:border-neutral-700 pb-4">
             <div className="flex items-start gap-3">
-              <img
+              <Image
                 src="/images/logo-light.png"
                 alt="Sri Sadhguru Tours and Travels"
+                width={56}
+                height={56}
                 className="w-14 h-14 object-contain flex-shrink-0 dark:hidden"
               />
-              <img
+              <Image
                 src="/images/logo-dark.png"
                 alt="Sri Sadhguru Tours and Travels"
+                width={56}
+                height={56}
                 className="w-14 h-14 object-contain flex-shrink-0 hidden dark:block"
               />
               <div>

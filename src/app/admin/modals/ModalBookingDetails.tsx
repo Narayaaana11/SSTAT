@@ -1,6 +1,7 @@
 "use client";
 
 import React, { FC } from "react";
+import SelectDropdown from "@/shared/SelectDropdown";
 import {
   XMarkIcon,
   PhoneIcon,
@@ -284,18 +285,13 @@ export default function ModalBookingDetails({
               <span className="font-bold text-neutral-700 dark:text-neutral-300 text-xs">
                 Trip Lifecycle Status:
               </span>
-              <select
+              <SelectDropdown
                 value={booking.status}
-                onChange={(e) => onUpdateStatus(booking.id, e.target.value as BookingItem["status"])}
-                className="px-3 py-1.5 rounded-xl font-bold bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 text-xs outline-none focus:border-primary-500"
-              >
-                <option value="Pending">Pending</option>
-                <option value="Confirmed">Confirmed</option>
-                <option value="Driver Assigned">Driver Assigned</option>
-                <option value="In Progress">In Progress</option>
-                <option value="Completed">Completed</option>
-                <option value="Cancelled">Cancelled</option>
-              </select>
+                onChange={(val) => onUpdateStatus(booking.id, val as BookingItem["status"])}
+                className="min-w-[160px]"
+                buttonClassName="px-3 py-1.5 rounded-xl font-bold bg-white dark:bg-neutral-800 text-xs"
+                options={["Pending", "Confirmed", "Driver Assigned", "In Progress", "Completed", "Cancelled"]}
+              />
             </div>
           )}
         </div>

@@ -3,6 +3,7 @@
 import React, { FC, useState, useEffect } from "react";
 import { XMarkIcon, UsersIcon } from "@heroicons/react/24/outline";
 import { DriverUserItem } from "../types";
+import SelectDropdown from "@/shared/SelectDropdown";
 
 interface ModalEditDriverProps {
   isOpen: boolean;
@@ -138,15 +139,16 @@ export default function ModalEditDriver({
             <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-300 mb-1">
               Duty Status
             </label>
-            <select
+            <SelectDropdown
               value={dutyStatus}
-              onChange={(e) => setDutyStatus(e.target.value as any)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-sm font-medium focus:ring-2 focus:ring-primary-500"
-            >
-              <option value="Available">Available (Ready for Dispatch)</option>
-              <option value="On Duty">On Duty (In Transit)</option>
-              <option value="Off Duty">Off Duty (Rest Period)</option>
-            </select>
+              onChange={(val) => setDutyStatus(val as any)}
+              buttonClassName="rounded-xl text-sm"
+              options={[
+                { value: "Available", label: "Available (Ready for Dispatch)" },
+                { value: "On Duty", label: "On Duty (In Transit)" },
+                { value: "Off Duty", label: "Off Duty (Rest Period)" },
+              ]}
+            />
           </div>
 
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-100 dark:border-neutral-800">

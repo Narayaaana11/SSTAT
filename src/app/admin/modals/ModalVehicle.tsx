@@ -1,5 +1,7 @@
 "use client";
 
+import SelectDropdown from "@/shared/SelectDropdown";
+
 import React, { FC, useState, useEffect } from "react";
 import { XMarkIcon, TruckIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import { FleetVehicleItem } from "../types";
@@ -185,17 +187,12 @@ export default function ModalVehicle({
               <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-300 mb-1">
                 Category *
               </label>
-              <select
+              <SelectDropdown
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-sm font-medium focus:ring-2 focus:ring-primary-500"
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+                onChange={setCategory}
+                buttonClassName="rounded-xl text-sm"
+                options={CATEGORIES}
+              />
             </div>
           </div>
 

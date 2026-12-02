@@ -1,3 +1,23 @@
-# Cloudflare Pages redirects and static asset rules
-/_next/static/* /_next/static/:splat 200
+# Cloudflare Pages redirects and static asset rules (exact paths first, then splats)
 /images/fleet/luxury-bus.jpg /images/fleet/luxury-coach-bus.jpg 200
+
+# Legacy template redirects (matching next.config.js)
+/packages /#packages 301
+/listing-flights /listing-car 301
+/listing-experiences /#packages 301
+/listing-experiences-map /#packages 301
+/listing-experiences-detail /#packages 301
+/listing-real-estate /listing-car 301
+/listing-real-estate-map /listing-car 301
+/listing-stay /listing-car 301
+/listing-stay-map /listing-car 301
+/listing-stay-detail /listing-car 301
+/add-listing /contact 301
+/home-2 / 301
+/home-3 / 301
+/account-savelists /account 301
+
+# Splat rules
+/_next/static/* /_next/static/:splat 200
+/add-listing/* /contact 301
+/review/* /review 200

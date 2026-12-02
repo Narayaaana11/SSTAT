@@ -250,7 +250,7 @@ const SectionStatePackages: FC<SectionStatePackagesProps> = ({ className = "" })
               });
             }
           });
-          tabs.forEach((key) => {
+          (Object.keys(STATE_DATA) as Array<keyof typeof STATE_DATA>).forEach((key) => {
             if (grouped[key].length === 0) {
               grouped[key] = STATE_DATA[key];
             }

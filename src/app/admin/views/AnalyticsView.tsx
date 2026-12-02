@@ -67,8 +67,8 @@ export default function AnalyticsView({
   const allExpenses = propExpenses && propExpenses.length > 0 ? propExpenses : fetchedExpenses;
 
   // Filter based on selected timeframe
-  const now = new Date();
   const filteredData = useMemo(() => {
+    const now = new Date();
     let cutoffDate = new Date(0); // all time
     if (timeframe === "week") {
       cutoffDate = new Date(now.getTime() - 7 * 86400000);

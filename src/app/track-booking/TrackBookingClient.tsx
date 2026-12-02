@@ -65,7 +65,7 @@ export default function TrackBookingPage() {
     setOtpSuccessMessage("");
     setOtpErrorMessage("");
     try {
-      const res = await fetch("/api/bookings");
+      const res = await fetch(`/api/bookings?lookup=${encodeURIComponent(query.trim())}`);
       const data = await res.json();
       if (data.success && Array.isArray(data.bookings)) {
         const q = query.trim().toLowerCase();

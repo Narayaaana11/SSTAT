@@ -54,3 +54,4 @@ debug-*.png
 
 # Local data / SQLite fallback
 .data/
+.vercel

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { XMarkIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
 import { BookingItem, DriverUserItem } from "../types";
 import { formatPickupDateTime } from "@/utils/formatPickupDateTime";
+import SelectDropdown from "@/shared/SelectDropdown";
 
 interface ModalAssignDriverProps {
   isOpen: boolean;
@@ -126,23 +127,20 @@ export default function ModalAssignDriver({
             <label className="block font-bold text-neutral-700 dark:text-neutral-300 mb-1">
               Select Chauffeur *
             </label>
-            <select
+            <SelectDropdown
               value={selectedDriverId}
-              onChange={(e) => {
-                setSelectedDriverId(e.target.value);
-                const d = drivers.find((x) => x.id === e.target.value);
+              onChange={(val) => {
+                setSelectedDriverId(val);
+                const d = drivers.find((x) => x.id === val);
                 if (d?.assigned_vehicle) {
                   setVehicleNumber(d.assigned_vehicle);
                 }
               }}
-              className="w-full px-3.5 py-2.5 rounded-2xl bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white font-medium outline-none"
-            >
-              {drivers.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name} ({d.duty_status || "Available"}) — {d.phone}
-                </option>
-              ))}
-            </select>
+              options={drivers.map((d) => ({
+                value: d.id,
+                label: `${d.name} (${d.duty_status || "Available"}) — ${d.phone}`,
+              }))}
+            />
           </div>
 
           {/* Vehicle plate number */}

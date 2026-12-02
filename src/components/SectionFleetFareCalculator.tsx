@@ -1,5 +1,7 @@
 "use client";
 
+import SelectDropdown from "@/shared/SelectDropdown";
+
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import ButtonPrimary from "@/shared/ButtonPrimary";
@@ -197,32 +199,34 @@ export default function SectionFleetFareCalculator() {
                 <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300 mb-1">
                   Airport Trip Mode
                 </label>
-                <select
+                <SelectDropdown
                   value={airportTrip}
-                  onChange={(e) => setAirportTrip(e.target.value as any)}
-                  className="w-full text-xs sm:text-sm rounded-xl border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 py-2 px-3"
-                >
-                  <option value="drop">1-Way City to Airport Drop</option>
-                  <option value="pickup">1-Way Airport to City Pickup</option>
-                  <option value="round">Same Day Airport Roundtrip</option>
-                </select>
+                  onChange={(val) => setAirportTrip(val as any)}
+                  buttonClassName="text-xs sm:text-sm rounded-xl bg-neutral-50 dark:bg-neutral-900 py-2 px-3"
+                  options={[
+                    { value: "drop", label: "1-Way City to Airport Drop" },
+                    { value: "pickup", label: "1-Way Airport to City Pickup" },
+                    { value: "round", label: "Same Day Airport Roundtrip" },
+                  ]}
+                />
               </div>
               <div>
                 <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300 mb-1">
                   Pickup / Drop Location
                 </label>
-                <select
+                <SelectDropdown
                   value={airportHub}
-                  onChange={(e) => setAirportHub(e.target.value)}
-                  className="w-full text-xs sm:text-sm rounded-xl border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 py-2 px-3"
-                >
-                  <option value="Kukatpally / KPHB">Kukatpally / KPHB Colony</option>
-                  <option value="Miyapur / Chandanagar">Miyapur / Chandanagar</option>
-                  <option value="Hitec City / Madhapur">Hitec City / Madhapur / Gachibowli</option>
-                  <option value="Medchal / Kompally">Medchal / Kompally</option>
-                  <option value="Secunderabad / Begumpet">Secunderabad / Begumpet</option>
-                  <option value="Gandhari / Kamareddy">Gandhari / Kamareddy</option>
-                </select>
+                  onChange={setAirportHub}
+                  buttonClassName="text-xs sm:text-sm rounded-xl bg-neutral-50 dark:bg-neutral-900 py-2 px-3"
+                  options={[
+                    { value: "Kukatpally / KPHB", label: "Kukatpally / KPHB Colony" },
+                    { value: "Miyapur / Chandanagar", label: "Miyapur / Chandanagar" },
+                    { value: "Hitec City / Madhapur", label: "Hitec City / Madhapur / Gachibowli" },
+                    { value: "Medchal / Kompally", label: "Medchal / Kompally" },
+                    { value: "Secunderabad / Begumpet", label: "Secunderabad / Begumpet" },
+                    { value: "Gandhari / Kamareddy", label: "Gandhari / Kamareddy" },
+                  ]}
+                />
               </div>
             </div>
           )}
@@ -316,17 +320,18 @@ export default function SectionFleetFareCalculator() {
                 <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300 mb-1">
                   Trip Duration (Days)
                 </label>
-                <select
-                  value={outstationDays}
-                  onChange={(e) => setOutstationDays(Number(e.target.value))}
-                  className="w-full text-xs sm:text-sm rounded-xl border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 py-2 px-3"
-                >
-                  <option value={1}>1 Day (Same Day Return)</option>
-                  <option value={2}>2 Days / 1 Night</option>
-                  <option value={3}>3 Days / 2 Nights</option>
-                  <option value={4}>4 Days / 3 Nights</option>
-                  <option value={5}>5+ Days Custom Tour</option>
-                </select>
+                <SelectDropdown
+                  value={String(outstationDays)}
+                  onChange={(val) => setOutstationDays(Number(val))}
+                  buttonClassName="text-xs sm:text-sm rounded-xl bg-neutral-50 dark:bg-neutral-900 py-2 px-3"
+                  options={[
+                    { value: "1", label: "1 Day (Same Day Return)" },
+                    { value: "2", label: "2 Days / 1 Night" },
+                    { value: "3", label: "3 Days / 2 Nights" },
+                    { value: "4", label: "4 Days / 3 Nights" },
+                    { value: "5", label: "5+ Days Custom Tour" },
+                  ]}
+                />
               </div>
             </div>
           )}

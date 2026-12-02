@@ -110,7 +110,6 @@ export const INITIAL_BOOKINGS: BookingItem[] = [
 
 // Global in-memory cache for development sessions
 declare global {
-  // eslint-disable-next-line no-var
   var __sadhguruBookings: BookingItem[] | undefined;
 }
 

@@ -21,7 +21,6 @@ function encodeUtf8(str: string): Uint8Array {
   if (typeof TextEncoder !== "undefined") {
     return new TextEncoder().encode(str);
   }
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { TextEncoder: NodeTextEncoder } = require("util");
   return new NodeTextEncoder().encode(str);
 }
@@ -30,7 +29,6 @@ function decodeUtf8(bytes: Uint8Array): string {
   if (typeof TextDecoder !== "undefined") {
     return new TextDecoder().decode(bytes);
   }
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { TextDecoder: NodeTextDecoder } = require("util");
   return new NodeTextDecoder().decode(bytes);
 }
@@ -47,7 +45,6 @@ function getCrypto(): Crypto {
     return globalThis.crypto;
   }
   // Node.js / Jest fallback
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const nodeCrypto = require("crypto");
   return nodeCrypto.webcrypto as Crypto;
 }

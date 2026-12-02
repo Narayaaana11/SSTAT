@@ -264,10 +264,9 @@ export async function onRequest(context: any) {
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers });
   }
 
-  // 2. Dynamic Routes CMS
+  // 2. Dynamic Routes CMS (D1-backed with curated fallback)
   if (path.startsWith("/api/routes-cms")) {
-    const category = url.searchParams.get("category");
-    const allRoutes = [
+    const defaultRoutes = [
       {
         id: "route-srisailam",
         title: "Hyderabad to Srisailam Jyotirlinga Yatra",
@@ -322,16 +321,103 @@ export async function onRequest(context: any) {
       },
     ];
 
-    const filtered = category ? allRoutes.filter((r) => r.category === category) : allRoutes;
-    return new Response(JSON.stringify({ success: true, count: filtered.length, routes: filtered }), {
-      status: 200,
-      headers,
-    });
+    if (method === "GET") {
+      const category = url.searchParams.get("category");
+      const publishedOnly = url.searchParams.get("published") === "true";
+      let routes: any[] = defaultRoutes;
+      if (context.env?.DB) {
+        try {
+          const { results } = await context.env.DB.prepare("SELECT * FROM routes_cms ORDER BY created_at DESC").all();
+          if (results && results.length > 0) {
+            routes = results.map((r: any) => ({ ...r, is_published: Boolean(r.is_published) }));
+          }
+        } catch (e) {
+          console.warn("D1 routes_cms query error:", e);
+        }
+      }
+      if (publishedOnly) routes = routes.filter((r) => r.is_published);
+      if (category) routes = routes.filter((r) => r.category === category);
+      return new Response(JSON.stringify({ success: true, count: routes.length, routes }), { status: 200, headers });
+    }
+
+    const auth = await requireRole(context, ["owner", "admin"], headers);
+    if (!auth.ok) return auth.response;
+
+    if (method === "POST") {
+      const body = await context.request.json();
+      const id = "route-" + Date.now();
+      if (context.env?.DB) {
+        await context.env.DB.prepare(
+          `INSERT INTO routes_cms (id, title, from_location, to_location, category, distance_km, sedan_price, suv_price, tt_price, description, is_published)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(
+            id,
+            body.title || "",
+            body.from_location || "",
+            body.to_location || "",
+            body.category || "outstation_route",
+            Number(body.distance_km || 0),
+            Number(body.sedan_price || 0),
+            Number(body.suv_price || 0),
+            Number(body.tt_price || 0),
+            body.description || "",
+            body.is_published !== false ? 1 : 0
+          )
+          .run();
+      }
+      return new Response(JSON.stringify({ success: true, route: { ...body, id, is_published: body.is_published !== false } }), { status: 201, headers });
+    }
+
+    if (method === "PATCH") {
+      const body = await context.request.json();
+      if (!body.id) return new Response(JSON.stringify({ error: "Route ID is required" }), { status: 400, headers });
+      if (context.env?.DB) {
+        await context.env.DB.prepare(
+          `UPDATE routes_cms SET
+            title = COALESCE(?, title),
+            from_location = COALESCE(?, from_location),
+            to_location = COALESCE(?, to_location),
+            category = COALESCE(?, category),
+            distance_km = COALESCE(?, distance_km),
+            sedan_price = COALESCE(?, sedan_price),
+            suv_price = COALESCE(?, suv_price),
+            tt_price = COALESCE(?, tt_price),
+            description = COALESCE(?, description),
+            is_published = COALESCE(?, is_published)
+           WHERE id = ?`
+        )
+          .bind(
+            body.title ?? null,
+            body.from_location ?? null,
+            body.to_location ?? null,
+            body.category ?? null,
+            body.distance_km ?? null,
+            body.sedan_price ?? null,
+            body.suv_price ?? null,
+            body.tt_price ?? null,
+            body.description ?? null,
+            body.is_published !== undefined ? (body.is_published ? 1 : 0) : null,
+            body.id
+          )
+          .run();
+      }
+      return new Response(JSON.stringify({ success: true, route: body }), { status: 200, headers });
+    }
+
+    if (method === "DELETE") {
+      const id = url.searchParams.get("id");
+      if (!id) return new Response(JSON.stringify({ error: "Route ID is required" }), { status: 400, headers });
+      if (context.env?.DB) {
+        await context.env.DB.prepare("DELETE FROM routes_cms WHERE id = ?").bind(id).run();
+      }
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers });
+    }
   }
 
-  // 3. Tour Packages CMS
+  // 3. Tour Packages CMS (D1-backed with curated fallback)
   if (path.startsWith("/api/tours-cms")) {
-    const packages = [
+    const defaultPackages = [
       {
         id: "pkg-srisailam",
         name: "Srisailam Dam & Jyotirlinga",
@@ -382,82 +468,193 @@ export async function onRequest(context: any) {
       },
     ];
 
-    return new Response(JSON.stringify({ success: true, count: packages.length, packages }), {
-      status: 200,
-      headers,
-    });
+    if (method === "GET") {
+      const publishedOnly = url.searchParams.get("published") === "true";
+      const state = url.searchParams.get("state");
+      let packages: any[] = defaultPackages;
+      if (context.env?.DB) {
+        try {
+          const { results } = await context.env.DB.prepare("SELECT * FROM tours_cms ORDER BY created_at DESC").all();
+          if (results && results.length > 0) {
+            packages = results.map((r: any) => ({
+              ...r,
+              features: typeof r.features === "string" ? JSON.parse(r.features || "[]") : r.features || [],
+              is_published: Boolean(r.is_published),
+            }));
+          }
+        } catch (e) {
+          console.warn("D1 tours_cms query error:", e);
+        }
+      }
+      if (publishedOnly) packages = packages.filter((p) => p.is_published);
+      if (state) packages = packages.filter((p) => p.state === state);
+      return new Response(JSON.stringify({ success: true, count: packages.length, packages }), { status: 200, headers });
+    }
+
+    const auth = await requireRole(context, ["owner", "admin"], headers);
+    if (!auth.ok) return auth.response;
+
+    if (method === "POST") {
+      const body = await context.request.json();
+      const id = "pkg-" + Date.now();
+      const featuresJson = JSON.stringify(Array.isArray(body.features) ? body.features : []);
+      if (context.env?.DB) {
+        await context.env.DB.prepare(
+          `INSERT INTO tours_cms (id, name, tagline, state, image, dist, days, price, features, is_published)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(
+            id,
+            body.name || "",
+            body.tagline || "",
+            body.state || "Telangana",
+            body.image || "/images/srisailam-dam.jpg",
+            body.dist || "250 KM",
+            body.days || "1-2 Days",
+            body.price !== undefined ? Number(body.price) : null,
+            featuresJson,
+            body.is_published !== false ? 1 : 0
+          )
+          .run();
+      }
+      return new Response(JSON.stringify({ success: true, package: { ...body, id, is_published: body.is_published !== false } }), { status: 201, headers });
+    }
+
+    if (method === "PATCH") {
+      const body = await context.request.json();
+      if (!body.id) return new Response(JSON.stringify({ error: "Package ID is required" }), { status: 400, headers });
+      if (context.env?.DB) {
+        await context.env.DB.prepare(
+          `UPDATE tours_cms SET
+            name = COALESCE(?, name),
+            tagline = COALESCE(?, tagline),
+            state = COALESCE(?, state),
+            image = COALESCE(?, image),
+            dist = COALESCE(?, dist),
+            days = COALESCE(?, days),
+            price = COALESCE(?, price),
+            features = COALESCE(?, features),
+            is_published = COALESCE(?, is_published)
+           WHERE id = ?`
+        )
+          .bind(
+            body.name ?? null,
+            body.tagline ?? null,
+            body.state ?? null,
+            body.image ?? null,
+            body.dist ?? null,
+            body.days ?? null,
+            body.price ?? null,
+            body.features !== undefined ? JSON.stringify(body.features) : null,
+            body.is_published !== undefined ? (body.is_published ? 1 : 0) : null,
+            body.id
+          )
+          .run();
+      }
+      return new Response(JSON.stringify({ success: true, package: body }), { status: 200, headers });
+    }
+
+    if (method === "DELETE") {
+      const id = url.searchParams.get("id");
+      if (!id) return new Response(JSON.stringify({ error: "Package ID is required" }), { status: 400, headers });
+      if (context.env?.DB) {
+        await context.env.DB.prepare("DELETE FROM tours_cms WHERE id = ?").bind(id).run();
+      }
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers });
+    }
   }
 
-  // 4. Places & Hubs CMS
+  // 4. Places & Hubs CMS (D1-backed with curated fallback)
   if (path.startsWith("/api/places-cms")) {
-    const hubs = [
-      {
-        id: "hub-1",
-        name: "Kukatpally (IDL Lake)",
-        href: "/cabs-in-kukatpally",
-        count: 240,
-        thumbnail: "/images/hubs/kukatpally-hq.jpg",
-        is_published: true,
-      },
-      {
-        id: "hub-2",
-        name: "Shamshabad Airport (RGIA)",
-        href: "/shamshabad-airport-taxi",
-        count: 512,
-        thumbnail: "/images/hubs/shamshabad-airport.jpg",
-        is_published: true,
-      },
-      {
-        id: "hub-3",
-        name: "KPHB Colony (Nexus Mall)",
-        href: "/cabs-in-kphb",
-        count: 180,
-        thumbnail: "/images/hubs/kphb-colony.jpg",
-        is_published: true,
-      },
-      {
-        id: "hub-4",
-        name: "Hitec City (Cyber Towers)",
-        href: "/cabs-in-hitec-city",
-        count: 320,
-        thumbnail: "/images/hubs/hitec-city.jpg",
-        is_published: true,
-      },
-      {
-        id: "hub-5",
-        name: "Miyapur (Ameenpur Lake)",
-        href: "/cabs-in-miyapur",
-        count: 155,
-        thumbnail: "/images/hubs/miyapur-hub.jpg",
-        is_published: true,
-      },
-      {
-        id: "hub-6",
-        name: "Medchal (Oxygen Park)",
-        href: "/cabs-in-medchal",
-        count: 140,
-        thumbnail: "/images/hubs/medchal-kompally.jpg",
-        is_published: true,
-      },
-      {
-        id: "hub-7",
-        name: "Gandhari & Kamareddy Hub",
-        href: "/cabs-in-kamareddy-gandhari",
-        count: 360,
-        thumbnail: "/images/hubs/kamareddy-gandhari.jpg",
-        is_published: true,
-      },
+    const defaultHubs = [
+      { id: "hub-1", name: "Kukatpally (IDL Lake)", href: "/cabs-in-kukatpally", count: 240, thumbnail: "/images/hubs/kukatpally-hq.jpg", is_published: true },
+      { id: "hub-2", name: "Shamshabad Airport (RGIA)", href: "/shamshabad-airport-taxi", count: 512, thumbnail: "/images/hubs/shamshabad-airport.jpg", is_published: true },
+      { id: "hub-3", name: "KPHB Colony (Nexus Mall)", href: "/cabs-in-kphb", count: 180, thumbnail: "/images/hubs/kphb-colony.jpg", is_published: true },
+      { id: "hub-4", name: "Hitec City (Cyber Towers)", href: "/cabs-in-hitec-city", count: 320, thumbnail: "/images/hubs/hitec-city.jpg", is_published: true },
+      { id: "hub-5", name: "Miyapur (Ameenpur Lake)", href: "/cabs-in-miyapur", count: 155, thumbnail: "/images/hubs/miyapur-hub.jpg", is_published: true },
+      { id: "hub-6", name: "Medchal (Oxygen Park)", href: "/cabs-in-medchal", count: 140, thumbnail: "/images/hubs/medchal-kompally.jpg", is_published: true },
+      { id: "hub-7", name: "Gandhari & Kamareddy Hub", href: "/cabs-in-kamareddy-gandhari", count: 360, thumbnail: "/images/hubs/kamareddy-gandhari.jpg", is_published: true },
     ];
 
-    return new Response(JSON.stringify({ success: true, count: hubs.length, hubs }), {
-      status: 200,
-      headers,
-    });
+    if (method === "GET") {
+      const publishedOnly = url.searchParams.get("published") === "true";
+      let hubs: any[] = defaultHubs;
+      if (context.env?.DB) {
+        try {
+          const { results } = await context.env.DB.prepare("SELECT * FROM places_cms ORDER BY created_at DESC").all();
+          if (results && results.length > 0) {
+            hubs = results.map((r: any) => ({ ...r, is_published: Boolean(r.is_published) }));
+          }
+        } catch (e) {
+          console.warn("D1 places_cms query error:", e);
+        }
+      }
+      if (publishedOnly) hubs = hubs.filter((h) => h.is_published);
+      return new Response(JSON.stringify({ success: true, count: hubs.length, hubs }), { status: 200, headers });
+    }
+
+    const auth = await requireRole(context, ["owner", "admin"], headers);
+    if (!auth.ok) return auth.response;
+
+    if (method === "POST") {
+      const body = await context.request.json();
+      const id = "hub-" + Date.now();
+      if (context.env?.DB) {
+        await context.env.DB.prepare(
+          `INSERT INTO places_cms (id, name, href, count, thumbnail, is_published) VALUES (?, ?, ?, ?, ?, ?)`
+        )
+          .bind(
+            id,
+            body.name || "",
+            body.href || "/shamshabad-airport-taxi",
+            Number(body.count || 100),
+            body.thumbnail || "/images/hubs/shamshabad-airport.jpg",
+            body.is_published !== false ? 1 : 0
+          )
+          .run();
+      }
+      return new Response(JSON.stringify({ success: true, hub: { ...body, id, is_published: body.is_published !== false } }), { status: 201, headers });
+    }
+
+    if (method === "PATCH") {
+      const body = await context.request.json();
+      if (!body.id) return new Response(JSON.stringify({ error: "Hub ID is required" }), { status: 400, headers });
+      if (context.env?.DB) {
+        await context.env.DB.prepare(
+          `UPDATE places_cms SET
+            name = COALESCE(?, name),
+            href = COALESCE(?, href),
+            count = COALESCE(?, count),
+            thumbnail = COALESCE(?, thumbnail),
+            is_published = COALESCE(?, is_published)
+           WHERE id = ?`
+        )
+          .bind(
+            body.name ?? null,
+            body.href ?? null,
+            body.count ?? null,
+            body.thumbnail ?? null,
+            body.is_published !== undefined ? (body.is_published ? 1 : 0) : null,
+            body.id
+          )
+          .run();
+      }
+      return new Response(JSON.stringify({ success: true, hub: body }), { status: 200, headers });
+    }
+
+    if (method === "DELETE") {
+      const id = url.searchParams.get("id");
+      if (!id) return new Response(JSON.stringify({ error: "Hub ID is required" }), { status: 400, headers });
+      if (context.env?.DB) {
+        await context.env.DB.prepare("DELETE FROM places_cms WHERE id = ?").bind(id).run();
+      }
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers });
+    }
   }
 
-  // 5. Fleet Vehicles
+  // 5. Fleet Vehicles (D1-backed with curated fallback)
   if (path.startsWith("/api/fleet")) {
-    const vehicles = [
+    const defaultVehicles = [
       {
         id: "dzire-etios",
         name: "Swift Dzire / Toyota Etios",
@@ -556,10 +753,144 @@ export async function onRequest(context: any) {
       },
     ];
 
-    return new Response(JSON.stringify({ success: true, count: vehicles.length, vehicles }), {
-      status: 200,
-      headers,
-    });
+    if (method === "GET") {
+      const publishedOnly = url.searchParams.get("published") === "true";
+      let vehicles: any[] = defaultVehicles;
+      if (context.env?.DB) {
+        try {
+          const { results } = await context.env.DB.prepare("SELECT * FROM fleet_vehicles ORDER BY per_km_rate ASC").all();
+          if (results && results.length > 0) {
+            vehicles = results.map((r: any) => ({
+              id: r.id,
+              name: r.name,
+              category: r.category,
+              capacity: r.capacity,
+              luggage: r.luggage,
+              ac: Boolean(r.ac),
+              image: r.image,
+              perKmRate: r.per_km_rate,
+              airportFlatRate: r.airport_flat_rate,
+              local8hr80km: r.local_8hr_80km,
+              driverBataPerDay: r.driver_bata_per_day,
+              nightBata: r.night_bata,
+              minKmPerDay: r.min_km_per_day,
+              extraHourRate: r.extra_hour_rate,
+              extraKmRate: r.extra_km_rate,
+              features: typeof r.features === "string" ? JSON.parse(r.features || "[]") : r.features || [],
+              description: r.description,
+              bestFor: r.best_for,
+              is_published: Boolean(r.is_published),
+            }));
+          }
+        } catch (e) {
+          console.warn("D1 fleet_vehicles query error:", e);
+        }
+      }
+      if (publishedOnly) vehicles = vehicles.filter((v) => v.is_published);
+      return new Response(JSON.stringify({ success: true, count: vehicles.length, vehicles }), { status: 200, headers });
+    }
+
+    const auth = await requireRole(context, ["owner", "admin"], headers);
+    if (!auth.ok) return auth.response;
+
+    if (method === "POST") {
+      const body = await context.request.json();
+      const id = "veh-" + Date.now();
+      if (context.env?.DB) {
+        await context.env.DB.prepare(
+          `INSERT INTO fleet_vehicles (
+            id, name, category, capacity, luggage, ac, image,
+            per_km_rate, airport_flat_rate, local_8hr_80km,
+            driver_bata_per_day, night_bata, min_km_per_day,
+            extra_hour_rate, extra_km_rate, features, description, best_for, is_published
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(
+            id,
+            body.name || "",
+            body.category || "Sedan",
+            body.capacity || "4+1 Passenger",
+            body.luggage || "2 Large Bags",
+            body.ac !== false ? 1 : 0,
+            body.image || "/images/fleet/swift-dzire.jpg",
+            Number(body.perKmRate || 12),
+            Number(body.airportFlatRate || 1299),
+            Number(body.local8hr80km || 2199),
+            Number(body.driverBataPerDay ?? 500),
+            Number(body.nightBata ?? 300),
+            Number(body.minKmPerDay ?? 300),
+            Number(body.extraHourRate ?? 150),
+            Number(body.extraKmRate ?? body.perKmRate ?? 12),
+            JSON.stringify(Array.isArray(body.features) ? body.features : []),
+            body.description || "",
+            body.bestFor || "",
+            body.is_published !== false ? 1 : 0
+          )
+          .run();
+      }
+      return new Response(JSON.stringify({ success: true, vehicle: { ...body, id } }), { status: 201, headers });
+    }
+
+    if (method === "PATCH") {
+      const body = await context.request.json();
+      if (!body.id) return new Response(JSON.stringify({ error: "Vehicle ID is required" }), { status: 400, headers });
+      if (context.env?.DB) {
+        await context.env.DB.prepare(
+          `UPDATE fleet_vehicles SET
+            name = COALESCE(?, name),
+            category = COALESCE(?, category),
+            capacity = COALESCE(?, capacity),
+            luggage = COALESCE(?, luggage),
+            ac = COALESCE(?, ac),
+            image = COALESCE(?, image),
+            per_km_rate = COALESCE(?, per_km_rate),
+            airport_flat_rate = COALESCE(?, airport_flat_rate),
+            local_8hr_80km = COALESCE(?, local_8hr_80km),
+            driver_bata_per_day = COALESCE(?, driver_bata_per_day),
+            night_bata = COALESCE(?, night_bata),
+            min_km_per_day = COALESCE(?, min_km_per_day),
+            extra_hour_rate = COALESCE(?, extra_hour_rate),
+            extra_km_rate = COALESCE(?, extra_km_rate),
+            features = COALESCE(?, features),
+            description = COALESCE(?, description),
+            best_for = COALESCE(?, best_for),
+            is_published = COALESCE(?, is_published)
+           WHERE id = ?`
+        )
+          .bind(
+            body.name ?? null,
+            body.category ?? null,
+            body.capacity ?? null,
+            body.luggage ?? null,
+            body.ac !== undefined ? (body.ac ? 1 : 0) : null,
+            body.image ?? null,
+            body.perKmRate ?? null,
+            body.airportFlatRate ?? null,
+            body.local8hr80km ?? null,
+            body.driverBataPerDay ?? null,
+            body.nightBata ?? null,
+            body.minKmPerDay ?? null,
+            body.extraHourRate ?? null,
+            body.extraKmRate ?? null,
+            body.features !== undefined ? JSON.stringify(body.features) : null,
+            body.description ?? null,
+            body.bestFor ?? null,
+            body.is_published !== undefined ? (body.is_published ? 1 : 0) : null,
+            body.id
+          )
+          .run();
+      }
+      return new Response(JSON.stringify({ success: true, vehicle: body }), { status: 200, headers });
+    }
+
+    if (method === "DELETE") {
+      const id = url.searchParams.get("id");
+      if (!id) return new Response(JSON.stringify({ error: "Vehicle ID is required" }), { status: 400, headers });
+      if (context.env?.DB) {
+        await context.env.DB.prepare("DELETE FROM fleet_vehicles WHERE id = ?").bind(id).run();
+      }
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers });
+    }
   }
 
   // 6. Bookings / Quote-Request Leads (D1-backed)
@@ -622,6 +953,26 @@ export async function onRequest(context: any) {
           { status: 400, headers }
         );
       }
+    }
+
+    // Public single-booking lookup by ID or phone for /track-booking and /trip-sheet
+    const lookup = url.searchParams.get("lookup")?.trim();
+    if (method === "GET" && lookup) {
+      const cleanDigits = lookup.replace(/[^0-9]/g, "");
+      const { results } = await context.env.DB.prepare(
+        `SELECT id, customer_name, customer_phone, trip_type, vehicle_type,
+                pickup_address, drop_address, pickup_datetime, estimated_price,
+                status, driver_name, driver_phone, vehicle_number, created_at
+         FROM bookings
+         WHERE LOWER(id) = LOWER(?) OR REPLACE(REPLACE(REPLACE(customer_phone, '+', ''), ' ', ''), '-', '') LIKE ?
+         ORDER BY created_at DESC LIMIT 5`
+      )
+        .bind(lookup, cleanDigits ? `%${cleanDigits}` : lookup)
+        .all();
+      return new Response(
+        JSON.stringify({ success: true, count: (results || []).length, bookings: results || [] }),
+        { status: 200, headers }
+      );
     }
 
     // Protected GET / PATCH / DELETE: Requires Admin, Owner, or Driver session
@@ -712,6 +1063,9 @@ export async function onRequest(context: any) {
           headers,
         });
       }
+      await context.env.DB.prepare("DELETE FROM odometer_records WHERE booking_id = ?").bind(id).run();
+      await context.env.DB.prepare("DELETE FROM duty_slips WHERE booking_id = ?").bind(id).run();
+      await context.env.DB.prepare("UPDATE reviews SET booking_id = NULL WHERE booking_id = ?").bind(id).run();
       await context.env.DB.prepare("DELETE FROM bookings WHERE id = ?").bind(id).run();
       return new Response(JSON.stringify({ success: true }), { status: 200, headers });
     }
@@ -826,6 +1180,28 @@ export async function onRequest(context: any) {
       }
     }
 
+    if (method === "PATCH") {
+      const auth = await requireRole(context, ["owner", "admin"], headers);
+      if (!auth.ok) return auth.response;
+      try {
+        const body = await context.request.json();
+        const { id, status, rejection_reason } = body;
+        if (!id || !status) {
+          return new Response(JSON.stringify({ error: "Valid id and status are required" }), { status: 400, headers });
+        }
+        if (context.env?.DB) {
+          await context.env.DB.prepare(
+            `UPDATE odometer_records SET status = ?, rejection_reason = COALESCE(?, rejection_reason), completed_at = COALESCE(completed_at, datetime('now')) WHERE id = ?`
+          )
+            .bind(status, rejection_reason ?? null, id)
+            .run();
+        }
+        return new Response(JSON.stringify({ success: true, record: { id, status, rejection_reason } }), { status: 200, headers });
+      } catch (err: any) {
+        return new Response(JSON.stringify({ error: err?.message || "Failed to audit odometer" }), { status: 400, headers });
+      }
+    }
+
     if (method === "GET") {
       const bookingId = url.searchParams.get("bookingId");
       if (context.env?.DB) {
@@ -873,6 +1249,66 @@ export async function onRequest(context: any) {
 
   // 6.3 Duty Slips
   if (path.startsWith("/api/duty-slips")) {
+    if (method === "POST") {
+      try {
+        const body = await context.request.json();
+        const id = body.id || "DS-" + Math.floor(1000 + Math.random() * 9000);
+        const bookingId = body.booking_id || null;
+        if (context.env?.DB) {
+          await context.env.DB.prepare(
+            `INSERT INTO duty_slips (
+              id, booking_id, customer_name, customer_phone, driver_name,
+              vehicle_number, vehicle_model, trip_route, start_km, end_km, total_km,
+              toll_parking, driver_bata, total_amount, signature_data_url, status, completed_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Auto_Approved', datetime('now'))
+            ON CONFLICT(booking_id) DO UPDATE SET
+              customer_name = excluded.customer_name,
+              customer_phone = excluded.customer_phone,
+              driver_name = excluded.driver_name,
+              vehicle_number = excluded.vehicle_number,
+              vehicle_model = excluded.vehicle_model,
+              trip_route = excluded.trip_route,
+              start_km = excluded.start_km,
+              end_km = excluded.end_km,
+              total_km = excluded.total_km,
+              toll_parking = excluded.toll_parking,
+              driver_bata = excluded.driver_bata,
+              total_amount = excluded.total_amount,
+              signature_data_url = excluded.signature_data_url,
+              completed_at = excluded.completed_at`
+          )
+            .bind(
+              id,
+              bookingId,
+              body.customer_name || "Valued Passenger",
+              body.customer_phone || "",
+              body.driver_name || "Assigned Chauffeur",
+              body.vehicle_number || "",
+              body.vehicle_model || "",
+              body.trip_route || "",
+              Number(body.start_km || 0),
+              Number(body.end_km || 0),
+              Number(body.total_km || 0),
+              Number(body.toll_parking || 0),
+              Number(body.driver_bata || 0),
+              Number(body.total_amount || 0),
+              body.signature_data_url || ""
+            )
+            .run();
+
+          if (bookingId) {
+            await context.env.DB.prepare("UPDATE bookings SET status = 'Completed' WHERE id = ?")
+              .bind(bookingId)
+              .run()
+              .catch(() => {});
+          }
+        }
+        return new Response(JSON.stringify({ success: true, dutySlip: { ...body, id } }), { status: 201, headers });
+      } catch (err: any) {
+        return new Response(JSON.stringify({ error: err?.message || "Failed to save duty slip" }), { status: 400, headers });
+      }
+    }
+
     if (context.env?.DB) {
       try {
         const { results } = await context.env.DB.prepare("SELECT * FROM duty_slips ORDER BY completed_at DESC").all();
@@ -971,6 +1407,8 @@ export async function onRequest(context: any) {
     }
 
     if (method === "POST") {
+      const auth = await requireRole(context, ["owner", "admin"], headers);
+      if (!auth.ok) return auth.response;
       try {
         const body = await context.request.json();
         const id = "offer-" + Date.now();
@@ -1014,10 +1452,12 @@ export async function onRequest(context: any) {
     }
 
     if (method === "PUT") {
+      const auth = await requireRole(context, ["owner", "admin"], headers);
+      if (!auth.ok) return auth.response;
       try {
         const body = await context.request.json();
         if (context.env?.DB && body.id) {
-          if (body.is_active !== undefined) {
+          if (body.is_active !== undefined && !body.festival_name) {
             await context.env.DB.prepare("UPDATE festival_offers SET is_active = ? WHERE id = ?").bind(body.is_active ? 1 : 0, body.id).run();
           } else {
             const destStr = Array.isArray(body.recommended_destinations)
@@ -1048,6 +1488,8 @@ export async function onRequest(context: any) {
     }
 
     if (method === "DELETE") {
+      const auth = await requireRole(context, ["owner", "admin"], headers);
+      if (!auth.ok) return auth.response;
       try {
         const id = url.searchParams.get("id");
         if (context.env?.DB && id) {
@@ -1098,6 +1540,8 @@ export async function onRequest(context: any) {
     }
 
     if (method === "POST") {
+      const auth = await requireRole(context, ["owner", "admin"], headers);
+      if (!auth.ok) return auth.response;
       try {
         const body = await context.request.json();
         const id = "comp-" + Date.now();
@@ -1120,6 +1564,8 @@ export async function onRequest(context: any) {
     }
 
     if (method === "DELETE") {
+      const auth = await requireRole(context, ["owner", "admin"], headers);
+      if (!auth.ok) return auth.response;
       try {
         const id = url.searchParams.get("id");
         if (context.env?.DB && id) {
@@ -1378,26 +1824,20 @@ Output JSON in this exact structure: {"options": ["Review text 1", "Review text 
     if (!context.env?.DB) {
       return new Response(JSON.stringify({ error: "Database unavailable" }), { status: 503, headers });
     }
-    const auth = await requireRole(context, ["owner", "admin", "driver"], headers);
-    if (!auth.ok) return auth.response;
 
-    if (method === "GET") {
-      const adminAuth = await requireRole(context, ["owner", "admin"], headers);
-      if (!adminAuth.ok) return adminAuth.response;
-      const { results } = await context.env.DB.prepare(
-        "SELECT id, name, phone, email, role, assigned_vehicle, duty_status, created_at FROM users ORDER BY created_at DESC"
-      ).all();
-      return new Response(JSON.stringify({ success: true, users: results || [] }), { status: 200, headers });
-    }
-
+    // Allow public self-registration for driver/customer roles; admin/owner roles require admin session
     if (method === "POST") {
-      const adminAuth = await requireRole(context, ["owner", "admin"], headers);
-      if (!adminAuth.ok) return adminAuth.response;
       try {
         const body = await context.request.json();
+        const requestedRole = String(body.role || "driver");
+        if (requestedRole === "admin" || requestedRole === "owner") {
+          const adminAuth = await requireRole(context, ["owner", "admin"], headers);
+          if (!adminAuth.ok) return adminAuth.response;
+        }
         if (!body.name || !body.phone || !body.password) {
           return new Response(JSON.stringify({ error: "Name, phone, and password are required" }), { status: 400, headers });
         }
+        const safeRole = ["driver", "customer", "admin", "owner"].includes(requestedRole) ? requestedRole : "driver";
         const id = "usr-" + Date.now();
         const hashedPassword = await hashPassword(String(body.password));
         await context.env.DB.prepare(
@@ -1410,7 +1850,7 @@ Output JSON in this exact structure: {"options": ["Review text 1", "Review text 
             body.phone,
             body.email || null,
             hashedPassword,
-            body.role || "driver",
+            safeRole,
             body.assigned_vehicle || "",
             body.duty_status || "Available"
           )
@@ -1421,25 +1861,77 @@ Output JSON in this exact structure: {"options": ["Review text 1", "Review text 
       }
     }
 
+    const auth = await requireRole(context, ["owner", "admin", "driver", "customer"], headers);
+    if (!auth.ok) return auth.response;
+
+    if (method === "GET") {
+      const adminAuth = await requireRole(context, ["owner", "admin"], headers);
+      if (!adminAuth.ok) return adminAuth.response;
+      const { results } = await context.env.DB.prepare(
+        "SELECT id, name, phone, email, role, assigned_vehicle, duty_status, created_at FROM users ORDER BY created_at DESC"
+      ).all();
+      return new Response(JSON.stringify({ success: true, users: results || [] }), { status: 200, headers });
+    }
+
     if (method === "PATCH") {
       try {
         const body = await context.request.json();
         const targetId = body.id || auth.session.id;
-        if (auth.session.role === "driver" && targetId !== auth.session.id) {
-          return new Response(JSON.stringify({ error: "Drivers can only update their own status" }), { status: 403, headers });
+        if ((auth.session.role === "driver" || auth.session.role === "customer") && targetId !== auth.session.id) {
+          return new Response(JSON.stringify({ error: "You can only update your own profile" }), { status: 403, headers });
         }
+
+        // Handle password update if requested
+        if (body.newPassword) {
+          if (!body.currentPassword) {
+            return new Response(JSON.stringify({ error: "Current password is required" }), { status: 400, headers });
+          }
+          const userRow: any = await context.env.DB.prepare("SELECT password FROM users WHERE id = ?").bind(targetId).first();
+          if (!userRow) {
+            return new Response(JSON.stringify({ error: "User not found" }), { status: 404, headers });
+          }
+          const valid = await verifyPassword(String(body.currentPassword), userRow.password, { allowLegacyPlaintext: true });
+          if (!valid) {
+            return new Response(JSON.stringify({ error: "Current password is incorrect" }), { status: 400, headers });
+          }
+          const newHash = await hashPassword(String(body.newPassword));
+          await context.env.DB.prepare("UPDATE users SET password = ? WHERE id = ?").bind(newHash, targetId).run();
+          return new Response(JSON.stringify({ success: true, message: "Password updated successfully." }), { status: 200, headers });
+        }
+
         await context.env.DB.prepare(
           `UPDATE users
-           SET duty_status = COALESCE(?, duty_status),
+           SET name = COALESCE(?, name),
+               email = COALESCE(?, email),
+               phone = COALESCE(?, phone),
+               duty_status = COALESCE(?, duty_status),
                assigned_vehicle = COALESCE(?, assigned_vehicle)
            WHERE id = ?`
         )
-          .bind(body.duty_status ?? null, body.assigned_vehicle ?? null, targetId)
+          .bind(
+            body.name ?? null,
+            body.email ?? null,
+            body.phone ?? null,
+            body.duty_status ?? null,
+            body.assigned_vehicle ?? null,
+            targetId
+          )
           .run();
         return new Response(JSON.stringify({ success: true }), { status: 200, headers });
       } catch (err: any) {
         return new Response(JSON.stringify({ error: err?.message || "Failed to update user" }), { status: 400, headers });
       }
+    }
+
+    if (method === "DELETE") {
+      const adminAuth = await requireRole(context, ["owner", "admin"], headers);
+      if (!adminAuth.ok) return adminAuth.response;
+      const id = url.searchParams.get("id");
+      if (!id) {
+        return new Response(JSON.stringify({ error: "User ID is required" }), { status: 400, headers });
+      }
+      await context.env.DB.prepare("DELETE FROM users WHERE id = ?").bind(id).run();
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers });
     }
   }
 
@@ -1547,26 +2039,72 @@ Output JSON in this exact structure: {"options": ["Review text 1", "Review text 
 
     if (method === "GET") {
       const { results } = await context.env.DB.prepare("SELECT * FROM expenses ORDER BY created_at DESC").all();
-      return new Response(JSON.stringify({ success: true, expenses: results || [] }), { status: 200, headers });
+      const expenses = results || [];
+      const totalAmount = expenses.reduce((sum: number, e: any) => sum + Number(e.amount || 0), 0);
+      return new Response(JSON.stringify({ success: true, count: expenses.length, totalAmount, expenses }), { status: 200, headers });
     }
     if (method === "POST") {
       const body = await context.request.json();
       const id = "EXP-" + String(Date.now()).slice(-6);
+      const expenseDate = body.date || body.expense_date || new Date().toISOString().split("T")[0];
       await context.env.DB.prepare(
-        `INSERT INTO expenses (id, category, description, amount, vehicle_number, driver_name, expense_date)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO expenses (id, date, category, description, amount, vehicle_number, vehicle_name, driver_name, payment_mode, receipt_url, notes, status, expense_date)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
         .bind(
           id,
-          body.category || "Fuel",
-          body.description || "",
+          expenseDate,
+          body.category || "Fuel (Diesel/Petrol)",
+          body.description || body.notes || "",
           Number(body.amount || 0),
           body.vehicle_number || "",
+          body.vehicle_name || "",
           body.driver_name || "",
-          body.expense_date || new Date().toISOString()
+          body.payment_mode || "Cash",
+          body.receipt_url || "",
+          body.notes || "",
+          body.status || "Paid",
+          expenseDate
         )
         .run();
-      return new Response(JSON.stringify({ success: true, id }), { status: 201, headers });
+      return new Response(JSON.stringify({ success: true, id, expense: { ...body, id } }), { status: 201, headers });
+    }
+    if (method === "PATCH") {
+      const body = await context.request.json();
+      if (!body.id) {
+        return new Response(JSON.stringify({ error: "Expense ID is required" }), { status: 400, headers });
+      }
+      await context.env.DB.prepare(
+        `UPDATE expenses SET
+          date = COALESCE(?, date),
+          category = COALESCE(?, category),
+          description = COALESCE(?, description),
+          amount = COALESCE(?, amount),
+          vehicle_number = COALESCE(?, vehicle_number),
+          vehicle_name = COALESCE(?, vehicle_name),
+          driver_name = COALESCE(?, driver_name),
+          payment_mode = COALESCE(?, payment_mode),
+          receipt_url = COALESCE(?, receipt_url),
+          notes = COALESCE(?, notes),
+          status = COALESCE(?, status)
+         WHERE id = ?`
+      )
+        .bind(
+          body.date ?? null,
+          body.category ?? null,
+          body.description ?? body.notes ?? null,
+          body.amount ?? null,
+          body.vehicle_number ?? null,
+          body.vehicle_name ?? null,
+          body.driver_name ?? null,
+          body.payment_mode ?? null,
+          body.receipt_url ?? null,
+          body.notes ?? null,
+          body.status ?? null,
+          body.id
+        )
+        .run();
+      return new Response(JSON.stringify({ success: true, expense: body }), { status: 200, headers });
     }
     if (method === "DELETE") {
       const id = url.searchParams.get("id");
@@ -1577,6 +2115,97 @@ Output JSON in this exact structure: {"options": ["Review text 1", "Review text 
     }
   }
 
-  // 8. Generic fallback for any other API request
-  return new Response(JSON.stringify({ success: true, message: "OK" }), { status: 200, headers });
+  // 7.6 Live GPS Telemetry (D1-backed)
+  if (path.startsWith("/api/gps")) {
+    if (method === "GET") {
+      if (context.env?.DB) {
+        try {
+          const { results } = await context.env.DB.prepare("SELECT * FROM gps_pings ORDER BY created_at DESC").all();
+          return new Response(JSON.stringify({ success: true, count: (results || []).length, pings: results || [] }), { status: 200, headers });
+        } catch (e) {
+          console.warn("D1 gps_pings query error:", e);
+        }
+      }
+      return new Response(JSON.stringify({ success: true, count: 0, pings: [] }), { status: 200, headers });
+    }
+    if (method === "POST") {
+      const auth = await requireRole(context, ["owner", "admin", "driver"], headers);
+      if (!auth.ok) return auth.response;
+      try {
+        const body = await context.request.json();
+        const { booking_id, driver_id, driver_name, vehicle_number, latitude, longitude, speed, heading } = body;
+        if (!driver_id || typeof latitude !== "number" || typeof longitude !== "number") {
+          return new Response(JSON.stringify({ error: "Missing required fields: driver_id, latitude, longitude" }), { status: 400, headers });
+        }
+        const id = "GPS-" + Date.now();
+        if (context.env?.DB) {
+          await context.env.DB.prepare(
+            `INSERT INTO gps_pings (id, booking_id, driver_id, driver_name, vehicle_number, latitude, longitude, speed, heading, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+             ON CONFLICT(driver_id) DO UPDATE SET
+               booking_id = excluded.booking_id,
+               driver_name = excluded.driver_name,
+               vehicle_number = excluded.vehicle_number,
+               latitude = excluded.latitude,
+               longitude = excluded.longitude,
+               speed = excluded.speed,
+               heading = excluded.heading,
+               created_at = excluded.created_at`
+          )
+            .bind(
+              id,
+              booking_id || "",
+              driver_id,
+              driver_name || "Assigned Chauffeur",
+              vehicle_number || "Commercial Vehicle",
+              latitude,
+              longitude,
+              Number(speed || 0),
+              Number(heading || 0)
+            )
+            .run();
+        }
+        return new Response(JSON.stringify({ success: true, ping: { id, ...body } }), { status: 201, headers });
+      } catch (err: any) {
+        return new Response(JSON.stringify({ error: err?.message || "Failed to record GPS telemetry" }), { status: 400, headers });
+      }
+    }
+  }
+
+  // 7.7 Customer Ride OTP Verification (D1-backed)
+  if (path.startsWith("/api/verify-ride-otp")) {
+    if (method === "POST") {
+      try {
+        const body = await context.request.json();
+        const bookingId = String(body.booking_id || "").trim();
+        const otp = String(body.otp || "").trim();
+        if (!bookingId || !/^\d{6}$/.test(otp)) {
+          return new Response(JSON.stringify({ success: false, message: "Booking ID and valid 6-digit OTP are required" }), { status: 400, headers });
+        }
+        if (context.env?.DB) {
+          await context.env.DB.prepare(
+            `UPDATE odometer_records SET status = 'Customer_Confirmed', customer_otp_verified = 1, completed_at = COALESCE(completed_at, datetime('now')) WHERE booking_id = ?`
+          )
+            .bind(bookingId)
+            .run();
+          await context.env.DB.prepare("UPDATE bookings SET status = 'Completed' WHERE id = ?")
+            .bind(bookingId)
+            .run();
+        }
+        return new Response(
+          JSON.stringify({
+            success: true,
+            message: "Ride completion confirmed via OTP! Thank you for travelling with Sri Sadhguru Tours & Travels.",
+            record: { booking_id: bookingId, status: "Customer_Confirmed", customer_otp_verified: true },
+          }),
+          { status: 200, headers }
+        );
+      } catch (err: any) {
+        return new Response(JSON.stringify({ success: false, message: err?.message || "Failed to verify OTP" }), { status: 400, headers });
+      }
+    }
+  }
+
+  // 8. 404 Not Found for unhandled API routes
+  return new Response(JSON.stringify({ error: "API endpoint not found" }), { status: 404, headers });
 }

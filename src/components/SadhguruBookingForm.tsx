@@ -1,5 +1,8 @@
 "use client";
 
+import SelectDropdown from "@/shared/SelectDropdown";
+import DateTimePicker from "@/shared/DateTimePicker";
+
 import React, { useState } from "react";
 import Link from "next/link";
 import {
@@ -250,34 +253,27 @@ export default function SadhguruBookingForm() {
                 <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-400 mb-1">
                   {airportDirection === "to_airport" ? "Pickup Location in Hyderabad" : "Drop Destination in Hyderabad"}
                 </label>
-                <select
+                <SelectDropdown
                   value={airportCityLocation}
-                  onChange={(e) => setAirportCityLocation(e.target.value)}
-                  className="w-full min-h-[44px] text-base sm:text-xs font-semibold rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 p-3 text-neutral-900 dark:text-white"
-                >
-                  {HYDERABAD_HUBS.map((hub) => (
-                    <option key={hub} value={hub}>
-                      {hub}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setAirportCityLocation}
+                  buttonClassName="min-h-[44px] text-base sm:text-xs font-semibold rounded-xl p-3"
+                  options={HYDERABAD_HUBS}
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-400 mb-1">
                   Select Vehicle (5 to 50 Seater)
                 </label>
-                <select
+                <SelectDropdown
                   value={airportVehicleId}
-                  onChange={(e) => setAirportVehicleId(e.target.value)}
-                  className="w-full min-h-[44px] text-base sm:text-xs font-semibold rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 p-3 text-neutral-900 dark:text-white"
-                >
-                  {SADHGURU_FLEET.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name} ({f.capacity}) - Flat ₹{f.airportFlatRate}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setAirportVehicleId}
+                  buttonClassName="min-h-[44px] text-base sm:text-xs font-semibold rounded-xl p-3"
+                  options={SADHGURU_FLEET.map((f) => ({
+                    value: f.id,
+                    label: `${f.name} (${f.capacity}) - Flat ₹${f.airportFlatRate}`,
+                  }))}
+                />
               </div>
 
               <div>
@@ -285,17 +281,17 @@ export default function SadhguruBookingForm() {
                   Date & Pickup Time
                 </label>
                 <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="date"
+                  <DateTimePicker
+                    mode="date"
                     value={airportDate}
-                    onChange={(e) => setAirportDate(e.target.value)}
-                    className="w-full min-h-[44px] text-base sm:text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 p-3 text-neutral-900 dark:text-white"
+                    onChange={setAirportDate}
+                    buttonClassName="min-h-[44px] text-base sm:text-xs rounded-xl p-3"
                   />
-                  <input
-                    type="time"
+                  <DateTimePicker
+                    mode="time"
                     value={airportTime}
-                    onChange={(e) => setAirportTime(e.target.value)}
-                    className="w-full min-h-[44px] text-base sm:text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 p-3 text-neutral-900 dark:text-white"
+                    onChange={setAirportTime}
+                    buttonClassName="min-h-[44px] text-base sm:text-xs rounded-xl p-3"
                   />
                 </div>
               </div>
@@ -334,17 +330,12 @@ export default function SadhguruBookingForm() {
                 <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-400 mb-1">
                   Starting City
                 </label>
-                <select
+                <SelectDropdown
                   value={outstationFrom}
-                  onChange={(e) => setOutstationFrom(e.target.value)}
-                  className="w-full min-h-[44px] text-base sm:text-xs font-semibold rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 p-3 text-neutral-900 dark:text-white"
-                >
-                  {HYDERABAD_HUBS.map((hub) => (
-                    <option key={hub} value={hub}>
-                      {hub}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setOutstationFrom}
+                  buttonClassName="min-h-[44px] text-base sm:text-xs font-semibold rounded-xl p-3"
+                  options={HYDERABAD_HUBS}
+                />
               </div>
 
               <div>
@@ -370,17 +361,15 @@ export default function SadhguruBookingForm() {
                 <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-400 mb-1">
                   Select Vehicle
                 </label>
-                <select
+                <SelectDropdown
                   value={outstationVehicleId}
-                  onChange={(e) => setOutstationVehicleId(e.target.value)}
-                  className="w-full min-h-[44px] text-base sm:text-xs font-semibold rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 p-3 text-neutral-900 dark:text-white"
-                >
-                  {SADHGURU_FLEET.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name} - ₹{f.perKmRate}/km
-                    </option>
-                  ))}
-                </select>
+                  onChange={setOutstationVehicleId}
+                  buttonClassName="min-h-[44px] text-base sm:text-xs font-semibold rounded-xl p-3"
+                  options={SADHGURU_FLEET.map((f) => ({
+                    value: f.id,
+                    label: `${f.name} - ₹${f.perKmRate}/km`,
+                  }))}
+                />
               </div>
 
               <div>
@@ -388,18 +377,18 @@ export default function SadhguruBookingForm() {
                   Dates
                 </label>
                 <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="date"
+                  <DateTimePicker
+                    mode="date"
                     value={outstationDepartDate}
-                    onChange={(e) => setOutstationDepartDate(e.target.value)}
-                    className="w-full min-h-[44px] text-base sm:text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 p-3 text-neutral-900 dark:text-white"
+                    onChange={setOutstationDepartDate}
+                    buttonClassName="min-h-[44px] text-base sm:text-xs rounded-xl p-3"
                   />
                   {outstationTripMode === "round_trip" && (
-                    <input
-                      type="date"
+                    <DateTimePicker
+                      mode="date"
                       value={outstationReturnDate}
-                      onChange={(e) => setOutstationReturnDate(e.target.value)}
-                      className="w-full min-h-[44px] text-base sm:text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 p-3 text-neutral-900 dark:text-white"
+                      onChange={setOutstationReturnDate}
+                      buttonClassName="min-h-[44px] text-base sm:text-xs rounded-xl p-3"
                     />
                   )}
                 </div>
@@ -416,49 +405,43 @@ export default function SadhguruBookingForm() {
                 <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-400 mb-1">
                   Select Rental Package
                 </label>
-                <select
+                <SelectDropdown
                   value={localPackage}
-                  onChange={(e: any) => setLocalPackage(e.target.value)}
-                  className="w-full min-h-[44px] text-base sm:text-xs font-semibold rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 p-3 text-neutral-900 dark:text-white"
-                >
-                  <option value="4hr40km">4 Hours / 40 Kms (Half Day)</option>
-                  <option value="8hr80km">8 Hours / 80 Kms (Full Day - Recommended)</option>
-                  <option value="12hr120km">12 Hours / 120 Kms (Extended Day)</option>
-                </select>
+                  onChange={(val) => setLocalPackage(val as any)}
+                  buttonClassName="min-h-[44px] text-base sm:text-xs font-semibold rounded-xl p-3"
+                  options={[
+                    { value: "4hr40km", label: "4 Hours / 40 Kms (Half Day)" },
+                    { value: "8hr80km", label: "8 Hours / 80 Kms (Full Day - Recommended)" },
+                    { value: "12hr120km", label: "12 Hours / 120 Kms (Extended Day)" },
+                  ]}
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-400 mb-1">
                   Pickup Hub
                 </label>
-                <select
+                <SelectDropdown
                   value={localCityLocation}
-                  onChange={(e) => setLocalCityLocation(e.target.value)}
-                  className="w-full min-h-[44px] text-base sm:text-xs font-semibold rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 p-3 text-neutral-900 dark:text-white"
-                >
-                  {HYDERABAD_HUBS.map((hub) => (
-                    <option key={hub} value={hub}>
-                      {hub}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setLocalCityLocation}
+                  buttonClassName="min-h-[44px] text-base sm:text-xs font-semibold rounded-xl p-3"
+                  options={HYDERABAD_HUBS}
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-400 mb-1">
                   Vehicle Choice
                 </label>
-                <select
+                <SelectDropdown
                   value={localVehicleId}
-                  onChange={(e) => setLocalVehicleId(e.target.value)}
-                  className="w-full min-h-[44px] text-base sm:text-xs font-semibold rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 p-3 text-neutral-900 dark:text-white"
-                >
-                  {SADHGURU_FLEET.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name} ({f.capacity})
-                    </option>
-                  ))}
-                </select>
+                  onChange={setLocalVehicleId}
+                  buttonClassName="min-h-[44px] text-base sm:text-xs font-semibold rounded-xl p-3"
+                  options={SADHGURU_FLEET.map((f) => ({
+                    value: f.id,
+                    label: `${f.name} (${f.capacity})`,
+                  }))}
+                />
               </div>
             </div>
           </div>

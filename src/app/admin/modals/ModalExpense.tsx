@@ -1,6 +1,8 @@
 "use client";
 
 import React, { FC, useState, useEffect } from "react";
+import SelectDropdown from "@/shared/SelectDropdown";
+import DateTimePicker from "@/shared/DateTimePicker";
 import { XMarkIcon, BanknotesIcon, DocumentTextIcon } from "@heroicons/react/24/outline";
 import { ExpenseItem } from "../types";
 import { SADHGURU_FLEET } from "@/data/sadhguruFleet";
@@ -159,12 +161,11 @@ export default function ModalExpense({
               <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-300 mb-1">
                 Expense Date *
               </label>
-              <input
-                type="date"
-                required
+              <DateTimePicker
+                mode="date"
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-xs font-medium"
+                onChange={setDate}
+                buttonClassName="px-3 py-2 rounded-xl text-xs"
               />
             </div>
             <div>
@@ -215,33 +216,23 @@ export default function ModalExpense({
               <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-300 mb-1">
                 Expense Category *
               </label>
-              <select
+              <SelectDropdown
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-xs font-medium"
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+                onChange={setCategory}
+                buttonClassName="rounded-xl px-3 py-2 text-xs"
+                options={CATEGORIES}
+              />
             </div>
             <div>
               <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-300 mb-1">
                 Payment Mode
               </label>
-              <select
+              <SelectDropdown
                 value={paymentMode}
-                onChange={(e) => setPaymentMode(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-xs font-medium"
-              >
-                {PAYMENT_MODES.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
+                onChange={setPaymentMode}
+                buttonClassName="rounded-xl px-3 py-2 text-xs"
+                options={PAYMENT_MODES}
+              />
             </div>
           </div>
 
@@ -262,15 +253,12 @@ export default function ModalExpense({
               <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-300 mb-1">
                 Audit Status
               </label>
-              <select
+              <SelectDropdown
                 value={status}
-                onChange={(e) => setStatus(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-xs font-medium"
-              >
-                <option value="Paid">Paid</option>
-                <option value="Pending Approval">Pending Approval</option>
-                <option value="Reimbursed">Reimbursed</option>
-              </select>
+                onChange={setStatus}
+                buttonClassName="rounded-xl px-3 py-2 text-xs"
+                options={["Paid", "Pending Approval", "Reimbursed"]}
+              />
             </div>
           </div>
 

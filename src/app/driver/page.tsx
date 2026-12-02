@@ -152,6 +152,42 @@ export default function DriverPortalPage() {
     }
   };
 
+  // GPS Tracking Lifecycle
+  const startGpsTracking = useCallback((bookingId: string) => {
+    if (!navigator.geolocation) return;
+    setIsGpsActive(true);
+
+    const watchId = navigator.geolocation.watchPosition(
+      async (pos) => {
+        const { latitude, longitude, speed, heading } = pos.coords;
+        setLastGpsCoords({ lat: latitude, lng: longitude });
+
+        try {
+          await fetch("/api/gps", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              booking_id: bookingId,
+              driver_id: driverId,
+              driver_name: driverName,
+              vehicle_number: assignedVehicle,
+              latitude,
+              longitude,
+              speed: speed ? Math.round(speed * 3.6) : 35, // km/h
+              heading: heading || 0,
+            }),
+          });
+        } catch (err) {
+          console.warn("GPS ping failed:", err);
+        }
+      },
+      (err) => console.warn("GPS error:", err),
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 }
+    );
+
+    gpsWatchIdRef.current = watchId;
+  }, [driverId, driverName, assignedVehicle]);
+
   // Fetch Trips & Odometer details
   const fetchDriverTrips = useCallback(async () => {
     setLoading(true);
@@ -212,49 +248,13 @@ export default function DriverPortalPage() {
     } finally {
       setLoading(false);
     }
-  }, [driverName, driverPhone]);
+  }, [driverName, driverPhone, startGpsTracking]);
 
   useEffect(() => {
     if (isAuthenticated) {
       fetchDriverTrips();
     }
   }, [isAuthenticated, fetchDriverTrips]);
-
-  // GPS Tracking Lifecycle
-  const startGpsTracking = (bookingId: string) => {
-    if (!navigator.geolocation) return;
-    setIsGpsActive(true);
-
-    const watchId = navigator.geolocation.watchPosition(
-      async (pos) => {
-        const { latitude, longitude, speed, heading } = pos.coords;
-        setLastGpsCoords({ lat: latitude, lng: longitude });
-
-        try {
-          await fetch("/api/gps", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              booking_id: bookingId,
-              driver_id: driverId,
-              driver_name: driverName,
-              vehicle_number: assignedVehicle,
-              latitude,
-              longitude,
-              speed: speed ? Math.round(speed * 3.6) : 35, // km/h
-              heading: heading || 0,
-            }),
-          });
-        } catch (err) {
-          console.warn("GPS ping failed:", err);
-        }
-      },
-      (err) => console.warn("GPS error:", err),
-      { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 }
-    );
-
-    gpsWatchIdRef.current = watchId;
-  };
 
   const stopGpsTracking = () => {
     if (gpsWatchIdRef.current !== null) {

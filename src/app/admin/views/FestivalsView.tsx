@@ -1,5 +1,8 @@
 "use client";
 
+import SelectDropdown from "@/shared/SelectDropdown";
+import DateTimePicker from "@/shared/DateTimePicker";
+
 import React, { useState, useEffect } from "react";
 import {
   SparklesIcon,
@@ -566,35 +569,37 @@ Travel in complete luxury, safety, and comfort with Hyderabad's #1 rated travels
               <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300 block mb-1">
                 Festival or Occasion
               </label>
-              <select
+              <SelectDropdown
                 value={genFestival}
-                onChange={(e) => setGenFestival(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-xs font-medium text-neutral-900 dark:text-white outline-none focus:border-amber-500"
-              >
-                <option value="Makar Sankranti & Pongal">Makar Sankranti & Pongal</option>
-                <option value="Dasara & Durga Navratri Yatra">Dasara & Durga Navratri Yatra</option>
-                <option value="Diwali Festival of Lights">Diwali Festival of Lights</option>
-                <option value="Ugadi Telugu New Year">Ugadi Telugu New Year</option>
-                <option value="Telangana Bonalu Jathara">Telangana Bonalu Jathara</option>
-                <option value="New Year 2027 Pilgrimage">New Year 2027 Pilgrimage</option>
-                <option value="Mahashivaratri Srisailam Special">Mahashivaratri Srisailam Special</option>
-              </select>
+                onChange={setGenFestival}
+                buttonClassName="px-3 py-2 rounded-xl text-xs"
+                options={[
+                  "Makar Sankranti & Pongal",
+                  "Dasara & Durga Navratri Yatra",
+                  "Diwali Festival of Lights",
+                  "Ugadi Telugu New Year",
+                  "Telangana Bonalu Jathara",
+                  "New Year 2027 Pilgrimage",
+                  "Mahashivaratri Srisailam Special",
+                ]}
+              />
             </div>
 
             <div>
               <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300 block mb-1">
                 Featured Vehicle Fleet
               </label>
-              <select
+              <SelectDropdown
                 value={genVehicle}
-                onChange={(e) => setGenVehicle(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-xs font-medium text-neutral-900 dark:text-white outline-none focus:border-amber-500"
-              >
-                <option value="Toyota Innova Crysta & Tempo Traveller">Toyota Innova Crysta & Tempo Traveller</option>
-                <option value="Swift Dzire & Maruti Ertiga">Swift Dzire & Maruti Ertiga</option>
-                <option value="Force Urbania Executive Luxury Van">Force Urbania Executive Luxury Van</option>
-                <option value="32 to 50 Seater Luxury AC Bus">32 to 50 Seater Luxury AC Bus</option>
-              </select>
+                onChange={setGenVehicle}
+                buttonClassName="px-3 py-2 rounded-xl text-xs"
+                options={[
+                  "Toyota Innova Crysta & Tempo Traveller",
+                  "Swift Dzire & Maruti Ertiga",
+                  "Force Urbania Executive Luxury Van",
+                  "32 to 50 Seater Luxury AC Bus",
+                ]}
+              />
             </div>
 
             <div>
@@ -703,18 +708,19 @@ Travel in complete luxury, safety, and comfort with Hyderabad's #1 rated travels
 
               <div>
                 <label className="text-[11px] font-bold text-neutral-600 dark:text-neutral-400 block mb-1">Industry</label>
-                <select
+                <SelectDropdown
                   value={newCompanyIndustry}
-                  onChange={(e) => setNewCompanyIndustry(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-xs font-medium text-neutral-900 dark:text-white outline-none focus:border-amber-500"
-                >
-                  <option value="Information Technology">Information Technology</option>
-                  <option value="Pharmaceutical">Pharmaceutical</option>
-                  <option value="Healthcare">Healthcare</option>
-                  <option value="Financial Services">Financial Services</option>
-                  <option value="Manufacturing">Manufacturing</option>
-                  <option value="Automotive & Logistics">Automotive & Logistics</option>
-                </select>
+                  onChange={setNewCompanyIndustry}
+                  buttonClassName="px-3 py-2 rounded-xl text-xs"
+                  options={[
+                    "Information Technology",
+                    "Pharmaceutical",
+                    "Healthcare",
+                    "Financial Services",
+                    "Manufacturing",
+                    "Automotive & Logistics",
+                  ]}
+                />
               </div>
 
               <div>
@@ -914,11 +920,11 @@ Travel in complete luxury, safety, and comfort with Hyderabad's #1 rated travels
                   <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300 block mb-1">
                     Valid From Date
                   </label>
-                  <input
-                    type="date"
+                  <DateTimePicker
+                    mode="date"
                     value={offerForm.start_date}
-                    onChange={(e) => setOfferForm({ ...offerForm, start_date: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-xl bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-xs font-medium outline-none"
+                    onChange={(val) => setOfferForm({ ...offerForm, start_date: val })}
+                    buttonClassName="px-3.5 py-2 rounded-xl text-xs"
                   />
                 </div>
 
@@ -926,11 +932,11 @@ Travel in complete luxury, safety, and comfort with Hyderabad's #1 rated travels
                   <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300 block mb-1">
                     Valid Till Date
                   </label>
-                  <input
-                    type="date"
+                  <DateTimePicker
+                    mode="date"
                     value={offerForm.end_date}
-                    onChange={(e) => setOfferForm({ ...offerForm, end_date: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-xl bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-xs font-medium outline-none"
+                    onChange={(val) => setOfferForm({ ...offerForm, end_date: val })}
+                    buttonClassName="px-3.5 py-2 rounded-xl text-xs"
                   />
                 </div>
               </div>

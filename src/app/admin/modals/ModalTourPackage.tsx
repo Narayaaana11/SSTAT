@@ -1,5 +1,7 @@
 "use client";
 
+import SelectDropdown from "@/shared/SelectDropdown";
+
 import React, { FC, useState, useEffect } from "react";
 import { XMarkIcon, SparklesIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import { TourPackageItem } from "../types";
@@ -153,17 +155,12 @@ export default function ModalTourPackage({
               <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-300 mb-1">
                 State *
               </label>
-              <select
+              <SelectDropdown
                 value={state}
-                onChange={(e) => setState(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-sm font-medium focus:ring-2 focus:ring-primary-500"
-              >
-                {STATES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
+                onChange={setState}
+                buttonClassName="rounded-xl text-sm"
+                options={STATES}
+              />
             </div>
           </div>
 

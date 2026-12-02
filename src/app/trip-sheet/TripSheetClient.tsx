@@ -65,7 +65,7 @@ export default function TripSheetPage() {
     setEndTime(toLocalISO(now));
 
     if (paramBookingId) {
-      fetch(`/api/bookings`)
+      fetch(`/api/bookings?lookup=${encodeURIComponent(paramBookingId)}`)
         .then((r) => r.json())
         .then((data) => {
           if (data.success && Array.isArray(data.bookings)) {
