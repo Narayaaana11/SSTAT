@@ -1549,6 +1549,15 @@ export const d1Client = {
 
   // --- Dynamic Routes CMS ---
   async getDynamicRoutes(category?: string): Promise<DynamicRouteRecord[]> {
+    const remote = await executeD1Query<any>(
+      category
+        ? "SELECT * FROM routes_cms WHERE category = ? ORDER BY created_at DESC"
+        : "SELECT * FROM routes_cms ORDER BY created_at DESC",
+      category ? [category] : []
+    );
+    if (remote.length > 0) {
+      return remote.map((r) => ({ ...r, is_published: Boolean(r.is_published) }));
+    }
     const db = readLocalDb();
     const routes = db.dynamic_routes || [];
     if (category) {
@@ -1597,6 +1606,35 @@ export const d1Client = {
 
   // --- Fleet Vehicles Catalog ---
   async getFleetVehicles(publishedOnly?: boolean): Promise<FleetVehicleRecord[]> {
+    const remote = await executeD1Query<any>(
+      publishedOnly
+        ? "SELECT * FROM fleet_vehicles WHERE is_published = 1 ORDER BY created_at ASC"
+        : "SELECT * FROM fleet_vehicles ORDER BY created_at ASC"
+    );
+    if (remote.length > 0) {
+      return remote.map((v) => ({
+        id: v.id,
+        name: v.name,
+        category: v.category,
+        capacity: v.capacity,
+        luggage: v.luggage,
+        ac: Boolean(v.ac),
+        image: v.image,
+        perKmRate: Number(v.per_km_rate ?? v.perKmRate ?? 12),
+        airportFlatRate: Number(v.airport_flat_rate ?? v.airportFlatRate ?? 1299),
+        local8hr80km: Number(v.local_8hr_80km ?? v.local8hr80km ?? 2199),
+        driverBattaPerDay: Number(v.driver_bata_per_day ?? v.driverBattaPerDay ?? 500),
+        nightBatta: Number(v.night_bata ?? v.nightBatta ?? 300),
+        minKmPerDay: Number(v.min_km_per_day ?? v.minKmPerDay ?? 300),
+        extraHourRate: Number(v.extra_hour_rate ?? v.extraHourRate ?? 150),
+        extraKmRate: Number(v.extra_km_rate ?? v.extraKmRate ?? v.per_km_rate ?? 12),
+        features: Array.isArray(v.features) ? v.features : JSON.parse(v.features || "[]"),
+        description: v.description || "",
+        bestFor: v.best_for ?? v.bestFor ?? "",
+        is_published: Boolean(v.is_published),
+        created_at: v.created_at,
+      }));
+    }
     const db = readLocalDb();
     const list = db.fleet_vehicles || [];
     if (publishedOnly) {
@@ -1711,6 +1749,14 @@ export const d1Client = {
 
   // --- Places & Airport Hubs ---
   async getPlacesHubs(publishedOnly?: boolean): Promise<PlaceHubRecord[]> {
+    const remote = await executeD1Query<any>(
+      publishedOnly
+        ? "SELECT * FROM places_cms WHERE is_published = 1 ORDER BY created_at ASC"
+        : "SELECT * FROM places_cms ORDER BY created_at ASC"
+    );
+    if (remote.length > 0) {
+      return remote.map((p) => ({ ...p, is_published: Boolean(p.is_published) }));
+    }
     const db = readLocalDb();
     const list = db.places_hubs || [];
     if (publishedOnly) {
@@ -1761,6 +1807,17 @@ export const d1Client = {
 
   // --- Tour Packages ---
   async getTourPackages(publishedOnly?: boolean, state?: string): Promise<TourPackageRecord[]> {
+    const remote = await executeD1Query<any>("SELECT * FROM tours_cms ORDER BY created_at ASC");
+    if (remote.length > 0) {
+      let list: TourPackageRecord[] = remote.map((t) => ({
+        ...t,
+        features: Array.isArray(t.features) ? t.features : JSON.parse(t.features || "[]"),
+        is_published: Boolean(t.is_published),
+      }));
+      if (publishedOnly) list = list.filter((t) => t.is_published);
+      if (state && state !== "all") list = list.filter((t) => t.state === state);
+      return list;
+    }
     const db = readLocalDb();
     let list = db.tour_packages || [];
     if (publishedOnly) {
@@ -1884,6 +1941,19 @@ export const d1Client = {
 
   // --- Festival Offers ---
   async getFestivalOffers(): Promise<FestivalOfferRecord[]> {
+    const remote = await executeD1Query<any>("SELECT * FROM festival_offers ORDER BY created_at DESC");
+    if (remote.length > 0) {
+      return remote.map((o) => ({
+        ...o,
+        recommended_destinations: Array.isArray(o.recommended_destinations)
+          ? o.recommended_destinations
+          : String(o.recommended_destinations || "")
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean),
+        is_active: Boolean(o.is_active),
+      }));
+    }
     const db = readLocalDb();
     if (!db.festival_offers || db.festival_offers.length === 0) {
       db.festival_offers = FESTIVAL_POSTERS.map((p) => ({
@@ -1945,6 +2015,10 @@ export const d1Client = {
 
   // --- Client Companies ---
   async getClientCompanies(): Promise<ClientCompanyRecord[]> {
+    const remote = await executeD1Query<any>("SELECT * FROM client_companies ORDER BY created_at DESC");
+    if (remote.length > 0) {
+      return remote.map((c) => ({ ...c, is_active: Boolean(c.is_active) }));
+    }
     const db = readLocalDb();
     if (!db.client_companies || db.client_companies.length === 0) {
       db.client_companies = COMPANIES_SERVED.map((c) => ({
