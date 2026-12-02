@@ -13,16 +13,18 @@ import {
   SparklesIcon,
 } from "@heroicons/react/24/outline";
 import StatusBadge from "../components/StatusBadge";
-import { AdminTabType, BookingItem, DutySlipItem, DriverUserItem } from "../types";
+import { AdminTabType, BookingItem, DutySlipItem, DriverUserItem, ReviewItem } from "../types";
+import { BookingPreset } from "../modals/ModalNewBooking";
 import { SpotlightCard, AnimatedCounter } from "@/components/reactbits";
 
 interface OverviewViewProps {
   bookings: BookingItem[];
   dutySlips: DutySlipItem[];
   drivers: DriverUserItem[];
+  reviews?: ReviewItem[];
   onNavigateTab: (tab: AdminTabType) => void;
   onOpenAssignModal: (booking: BookingItem) => void;
-  onOpenNewBookingModal: () => void;
+  onOpenNewBookingModal: (preset?: BookingPreset) => void;
   onOpenPrintModal: (slip: DutySlipItem) => void;
   onOpenBookingDetails?: (booking: BookingItem) => void;
   searchFilter?: string;
@@ -32,6 +34,7 @@ export default function OverviewView({
   bookings,
   dutySlips,
   drivers,
+  reviews = [],
   onNavigateTab,
   onOpenAssignModal,
   onOpenNewBookingModal,
@@ -44,9 +47,14 @@ export default function OverviewView({
     (b) => b.status === "Confirmed" || b.status === "Driver Assigned" || b.status === "In Progress"
   );
   const totalRevenue = dutySlips.reduce((sum, s) => sum + (s.total_amount || 0), 0);
-  const availableDrivers = drivers.filter(
-    (d) => d.duty_status === "Available" || (!d.duty_status && d.role === "driver")
-  );
+  const availableDrivers = drivers.filter((d) => (d.duty_status || "Available") === "Available");
+  const onDutyDrivers = drivers.filter((d) => d.duty_status === "On Duty");
+  const avgRating =
+    reviews.length > 0
+      ? Number(
+          (reviews.reduce((sum, r) => sum + (r.overall_rating || 5), 0) / reviews.length).toFixed(1)
+        )
+      : 4.9;
 
   const filteredBookings = bookings.filter((b) => {
     if (!searchFilter.trim()) return true;
@@ -176,7 +184,7 @@ export default function OverviewView({
           </div>
           <div className="mt-2.5 sm:mt-4 flex items-baseline gap-1.5 sm:gap-2">
             <span className="text-xl sm:text-2xl lg:text-3xl font-black text-amber-500 tracking-tight flex items-center gap-1">
-              4.9 <StarIcon className="w-4 h-4 sm:w-5 sm:h-5 inline fill-amber-400 text-amber-400" />
+              {avgRating} <StarIcon className="w-4 h-4 sm:w-5 sm:h-5 inline fill-amber-400 text-amber-400" />
             </span>
             <span className="text-[10px] sm:text-[11px] font-bold text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/60 px-1.5 sm:px-2 py-0.5 rounded-full">
               Shielded
@@ -249,7 +257,7 @@ export default function OverviewView({
                   : "No bookings recorded yet."}
               </p>
               <button
-                onClick={onOpenNewBookingModal}
+                onClick={() => onOpenNewBookingModal()}
                 className="mt-3 px-5 py-2.5 text-xs font-bold rounded-2xl bg-primary-6000 text-white shadow-md shadow-primary-6000/20"
               >
                 Create First Booking
@@ -461,7 +469,7 @@ export default function OverviewView({
 
             <div className="space-y-3">
               <button
-                onClick={onOpenNewBookingModal}
+                onClick={() => onOpenNewBookingModal()}
                 className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-primary-6000 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-white font-bold text-xs flex items-center justify-between shadow-lg shadow-primary-6000/20 active:scale-98 transition-all group"
               >
                 <span className="flex items-center gap-2">
@@ -473,21 +481,42 @@ export default function OverviewView({
 
               <div className="grid grid-cols-3 gap-2 pt-1">
                 <button
-                  onClick={onOpenNewBookingModal}
+                  onClick={() =>
+                    onOpenNewBookingModal({
+                      tripType: "airport",
+                      vehicleId: "dzire-etios",
+                      pickupLocation: "Kukatpally, Hyderabad",
+                      dropLocation: "Shamshabad RGI Airport",
+                    })
+                  }
                   className="p-2.5 rounded-xl bg-neutral-100/70 dark:bg-neutral-800/60 hover:bg-neutral-200/70 dark:hover:bg-neutral-700/60 text-center transition-colors border border-neutral-200/50 dark:border-neutral-700/50"
                 >
                   <span className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 block uppercase">Airport</span>
                   <span className="text-xs font-black text-neutral-800 dark:text-neutral-200">RGIA Fly</span>
                 </button>
                 <button
-                  onClick={onOpenNewBookingModal}
+                  onClick={() =>
+                    onOpenNewBookingModal({
+                      tripType: "pilgrimage",
+                      vehicleId: "innova-crysta",
+                      pickupLocation: "Kukatpally, Hyderabad",
+                      dropLocation: "Tirupati / Srisailam Temple",
+                    })
+                  }
                   className="p-2.5 rounded-xl bg-neutral-100/70 dark:bg-neutral-800/60 hover:bg-neutral-200/70 dark:hover:bg-neutral-700/60 text-center transition-colors border border-neutral-200/50 dark:border-neutral-700/50"
                 >
                   <span className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 block uppercase">Pilgrim</span>
                   <span className="text-xs font-black text-neutral-800 dark:text-neutral-200">Darshan</span>
                 </button>
                 <button
-                  onClick={onOpenNewBookingModal}
+                  onClick={() =>
+                    onOpenNewBookingModal({
+                      tripType: "outstation",
+                      vehicleId: "tempo-traveller-12",
+                      pickupLocation: "Hyderabad",
+                      dropLocation: "VIP Convoy / Outstation",
+                    })
+                  }
                   className="p-2.5 rounded-xl bg-neutral-100/70 dark:bg-neutral-800/60 hover:bg-neutral-200/70 dark:hover:bg-neutral-700/60 text-center transition-colors border border-neutral-200/50 dark:border-neutral-700/50"
                 >
                   <span className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 block uppercase">Convoy</span>
@@ -562,7 +591,7 @@ export default function OverviewView({
                 Chauffeur Readiness
               </h3>
               <button
-                onClick={() => onNavigateTab("fleet")}
+                onClick={() => onNavigateTab("drivers")}
                 className="text-xs font-bold text-primary-6000 dark:text-primary-400 hover:underline"
               >
                 Roster
@@ -579,7 +608,7 @@ export default function OverviewView({
               <div className="flex items-center justify-between p-3 rounded-2xl bg-primary-500/10 text-primary-700 dark:text-primary-400 border border-primary-500/20 text-xs font-bold">
                 <span>Currently on Highway Trip</span>
                 <span className="px-2.5 py-0.5 rounded-full bg-primary-6000 text-white font-extrabold">
-                  {drivers.length - availableDrivers.length}
+                  {onDutyDrivers.length}
                 </span>
               </div>
             </div>

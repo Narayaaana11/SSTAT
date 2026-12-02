@@ -21,7 +21,7 @@ import PlacesCmsView from "./views/PlacesCmsView";
 import FleetCatalogView from "./views/FleetCatalogView";
 import FestivalsView from "./views/FestivalsView";
 
-import ModalNewBooking from "./modals/ModalNewBooking";
+import ModalNewBooking, { BookingPreset } from "./modals/ModalNewBooking";
 import ModalAssignDriver from "./modals/ModalAssignDriver";
 import ModalPrintInvoice from "./modals/ModalPrintInvoice";
 import ModalAddDriver from "./modals/ModalAddDriver";
@@ -88,6 +88,11 @@ export default function AdminDashboardPage({
 
   // Modals Visibility
   const [isNewBookingModalOpen, setIsNewBookingModalOpen] = useState<boolean>(false);
+  const [newBookingPreset, setNewBookingPreset] = useState<BookingPreset | null>(null);
+  const openNewBookingModal = (preset?: BookingPreset) => {
+    setNewBookingPreset(preset ?? null);
+    setIsNewBookingModalOpen(true);
+  };
   const [selectedBookingForAssign, setSelectedBookingForAssign] = useState<BookingItem | null>(null);
   const [selectedBookingForDetails, setSelectedBookingForDetails] = useState<BookingItem | null>(null);
   const [selectedSlipForPrint, setSelectedSlipForPrint] = useState<DutySlipItem | null>(null);
@@ -297,9 +302,10 @@ export default function AdminDashboardPage({
                 bookings={bookings}
                 dutySlips={dutySlips}
                 drivers={drivers}
+                reviews={reviews}
                 onNavigateTab={setActiveTab}
                 onOpenAssignModal={(b) => setSelectedBookingForAssign(b)}
-                onOpenNewBookingModal={() => setIsNewBookingModalOpen(true)}
+                onOpenNewBookingModal={openNewBookingModal}
                 onOpenPrintModal={(s) => setSelectedSlipForPrint(s)}
                 onOpenBookingDetails={(b) => setSelectedBookingForDetails(b)}
                 searchFilter={searchQuery}
@@ -405,6 +411,8 @@ export default function AdminDashboardPage({
                 expenses={expenses}
                 bookings={bookings}
                 drivers={drivers}
+                onNavigateTab={setActiveTab}
+                onOpenNewBookingModal={() => openNewBookingModal()}
               />
             </div>
           )}
@@ -414,9 +422,13 @@ export default function AdminDashboardPage({
       {/* 3. Reusable Enterprise Modals */}
       <ModalNewBooking
         isOpen={isNewBookingModalOpen}
-        onClose={() => setIsNewBookingModalOpen(false)}
+        onClose={() => {
+          setIsNewBookingModalOpen(false);
+          setNewBookingPreset(null);
+        }}
         onBookingCreated={fetchAllData}
         rateCards={rateCards}
+        preset={newBookingPreset}
       />
 
       <ModalBookingDetails

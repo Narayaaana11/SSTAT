@@ -84,38 +84,54 @@ export default function AnalyticsView({
       return d >= cutoffDate;
     });
 
+    const filteredBookings = bookings.filter((b) => {
+      if (timeframe === "all") return true;
+      const d = new Date(b.createdAt || b.pickupDateTime || 0);
+      return d >= cutoffDate;
+    });
+
     const filteredExp = allExpenses.filter((e) => {
       if (timeframe === "all") return true;
       const d = new Date(e.date);
       return d >= cutoffDate;
     });
 
-    return { slips: filteredSlips, expenses: filteredExp };
-  }, [dutySlips, allExpenses, timeframe]);
+    return { slips: filteredSlips, bookings: filteredBookings, expenses: filteredExp };
+  }, [dutySlips, bookings, allExpenses, timeframe]);
 
   // Core Financial Aggregations
   const totalGrossRevenue = useMemo(() => {
     const fromSlips = filteredData.slips.reduce((sum, s) => sum + (s.total_amount || 0), 0);
-    // If duty slips are few in demo, also consider completed/confirmed bookings
-    const fromBookings = bookings
+    const fromBookings = filteredData.bookings
       .filter((b) => b.status === "Completed" || b.status === "In Progress" || b.status === "Confirmed")
       .reduce((sum, b) => sum + (b.estimatedPrice || 0), 0);
-    return Math.max(fromSlips, fromBookings, 48500); // realistic floor for verified operations
-  }, [filteredData.slips, bookings]);
+    return Math.max(fromSlips, fromBookings);
+  }, [filteredData.slips, filteredData.bookings]);
 
   const totalRealExpenses = useMemo(() => {
     return filteredData.expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
   }, [filteredData.expenses]);
 
   const totalKmRun = useMemo(() => {
-    const km = filteredData.slips.reduce((sum, s) => sum + (s.total_km || 0), 0);
-    return Math.max(km, 2840);
+    return filteredData.slips.reduce((sum, s) => sum + (s.total_km || 0), 0);
   }, [filteredData.slips]);
 
   const netOperatingProfit = totalGrossRevenue - totalRealExpenses;
   const netMarginPercent = totalGrossRevenue > 0 ? Math.round((netOperatingProfit / totalGrossRevenue) * 100) : 0;
   const revenuePerKm = totalKmRun > 0 ? (totalGrossRevenue / totalKmRun).toFixed(1) : "0.0";
   const costPerKm = totalKmRun > 0 ? (totalRealExpenses / totalKmRun).toFixed(1) : "0.0";
+
+  const retentionRate = useMemo(() => {
+    const phoneCounts: Record<string, number> = {};
+    bookings.forEach((b) => {
+      const digits = (b.customerPhone || "").replace(/\D/g, "");
+      if (digits) phoneCounts[digits] = (phoneCounts[digits] || 0) + 1;
+    });
+    const uniqueCustomers = Object.keys(phoneCounts).length;
+    if (uniqueCustomers === 0) return "0.0";
+    const repeatCustomers = Object.values(phoneCounts).filter((c) => c >= 2).length;
+    return ((repeatCustomers / uniqueCustomers) * 100).toFixed(1);
+  }, [bookings]);
 
   // Expense Categories breakdown
   const categoryBreakdown = useMemo(() => {
@@ -126,37 +142,59 @@ export default function AnalyticsView({
     return Object.entries(map).sort((a, b) => b[1] - a[1]);
   }, [filteredData.expenses]);
 
-  // Vehicle Profitability Matrix (Revenue vs Incurred Expenses)
+  // Vehicle Profitability Matrix (Real Revenue vs Incurred Expenses)
   const vehicleMatrix = useMemo(() => {
-    const list = [
-      { number: "TS 09 UB 4455", name: "Swift Dzire", category: "Sedan" },
-      { number: "TS 08 EX 9090", name: "Toyota Innova Crysta", category: "Premium SUV" },
-      { number: "TS 07 TT 1717", name: "Force Tempo Traveller", category: "Tempo Traveller" },
-      { number: "TS 09 ER 6677", name: "Maruti Ertiga", category: "SUV" },
-      { number: "TS 08 LB 5050", name: "Luxury Coach (50 Seater)", category: "Luxury Coach" },
-    ];
+    return SADHGURU_FLEET.map((fleetVehicle) => {
+      const modelKey = fleetVehicle.name.toLowerCase().split(" ")[0];
+      const assignedRegs = drivers
+        .filter((d) => d.assigned_vehicle && d.assigned_vehicle.trim())
+        .map((d) => d.assigned_vehicle!.trim());
 
-    return list.map((v, i) => {
-      // Direct expenses for this vehicle
+      const matchesVehicle = (reg?: string, model?: string) => {
+        const m = (model || "").toLowerCase();
+        const r = (reg || "").toLowerCase();
+        return (
+          (m && (m.includes(fleetVehicle.name.toLowerCase()) || m.includes(modelKey))) ||
+          (r && assignedRegs.some((ar) => ar.toLowerCase() === r) && m.includes(modelKey))
+        );
+      };
+
+      const slipRevenue = filteredData.slips
+        .filter((s) => matchesVehicle(s.vehicle_number, s.vehicle_model))
+        .reduce((sum, s) => sum + (s.total_amount || 0), 0);
+
+      const bookingRevenue = filteredData.bookings
+        .filter(
+          (b) =>
+            (b.status === "Completed" || b.status === "In Progress" || b.status === "Confirmed") &&
+            (b.vehicleId === fleetVehicle.id || matchesVehicle(b.vehicleNumber, b.vehicleName))
+        )
+        .reduce((sum, b) => sum + (b.estimatedPrice || 0), 0);
+
+      const vRevenue = Math.max(slipRevenue, bookingRevenue);
+
       const vExpenses = filteredData.expenses
-        .filter((e) => e.vehicle_number?.toLowerCase().includes(v.number.toLowerCase()) || e.vehicle_name?.toLowerCase().includes(v.name.toLowerCase().split(" ")[0]))
+        .filter((e) => matchesVehicle(e.vehicle_number, e.vehicle_name))
         .reduce((sum, e) => sum + (e.amount || 0), 0);
 
-      // Estimated vehicle revenue share
-      const weight = [0.22, 0.38, 0.24, 0.12, 0.04][i] || 0.1;
-      const vRevenue = Math.round(totalGrossRevenue * weight);
       const vProfit = vRevenue - vExpenses;
       const vMargin = vRevenue > 0 ? Math.round((vProfit / vRevenue) * 100) : 0;
 
+      const matchedSlipReg = filteredData.slips.find((s) =>
+        matchesVehicle(s.vehicle_number, s.vehicle_model)
+      )?.vehicle_number;
+
       return {
-        ...v,
+        number: matchedSlipReg || fleetVehicle.id.toUpperCase(),
+        name: fleetVehicle.name,
+        category: fleetVehicle.category,
         revenue: vRevenue,
         expenses: vExpenses,
         profit: vProfit,
         margin: vMargin,
       };
     });
-  }, [filteredData.expenses, totalGrossRevenue]);
+  }, [filteredData.slips, filteredData.bookings, filteredData.expenses, drivers]);
 
   const exportFinancialReport = () => {
     const reportData = [
@@ -181,14 +219,20 @@ export default function AnalyticsView({
       ...vehicleMatrix.map((v) => [v.number, v.name, v.category, v.revenue, v.expenses, v.profit, `${v.margin}%`]),
     ];
 
-    const csvContent = "data:text/csv;charset=utf-8," + reportData.map((r) => r.join(",")).join("\n");
-    const encodedUri = encodeURI(csvContent);
+    const escapeCsvCell = (cell: string | number) => {
+      const str = String(cell ?? "");
+      return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+    };
+    const csvContent = reportData.map((r) => r.map(escapeCsvCell).join(",")).join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
+    link.setAttribute("href", url);
     link.setAttribute("download", `sstat_pl_statement_${new Date().toISOString().split("T")[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -538,7 +582,7 @@ export default function AnalyticsView({
                   <div className="text-[10px] text-neutral-400">Direct WhatsApp repeat bookings</div>
                 </div>
                 <span className="text-lg font-black text-primary-600 dark:text-primary-400 font-mono">
-                  92.4%
+                  {retentionRate}%
                 </span>
               </div>
             </div>

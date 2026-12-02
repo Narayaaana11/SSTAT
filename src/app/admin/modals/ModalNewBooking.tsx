@@ -14,11 +14,19 @@ function getDefaultLocalDateTime(offsetHours = 2): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(roundedMin)}`;
 }
 
+export interface BookingPreset {
+  tripType?: string;
+  vehicleId?: string;
+  pickupLocation?: string;
+  dropLocation?: string;
+}
+
 interface ModalNewBookingProps {
   isOpen: boolean;
   onClose: () => void;
   onBookingCreated: () => void;
   rateCards: RateCardItem[];
+  preset?: BookingPreset | null;
 }
 
 export default function ModalNewBooking({
@@ -26,6 +34,7 @@ export default function ModalNewBooking({
   onClose,
   onBookingCreated,
   rateCards,
+  preset,
 }: ModalNewBookingProps) {
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -54,10 +63,14 @@ export default function ModalNewBooking({
 
   useEffect(() => {
     if (isOpen) {
+      setTripType(preset?.tripType ?? "airport");
+      setVehicleId(preset?.vehicleId ?? "innova-crysta");
+      setPickupLocation(preset?.pickupLocation ?? "Kukatpally, Hyderabad");
+      setDropLocation(preset?.dropLocation ?? "Shamshabad RGI Airport");
       setPickupDateTime(getDefaultLocalDateTime(2));
       setErrorMsg(null);
     }
-  }, [isOpen]);
+  }, [isOpen, preset]);
 
   if (!isOpen) return null;
 
