@@ -1,11 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { SADHGURU_FLEET } from "@/data/sadhguruFleet";
 import { RateCardItem } from "../types";
 import SelectDropdown from "@/shared/SelectDropdown";
 import DateTimePicker from "@/shared/DateTimePicker";
+
+function getDefaultLocalDateTime(offsetHours = 2): string {
+  const d = new Date(Date.now() + offsetHours * 60 * 60 * 1000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const roundedMin = Math.floor(d.getMinutes() / 5) * 5;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(roundedMin)}`;
+}
 
 interface ModalNewBookingProps {
   isOpen: boolean;
@@ -26,30 +33,69 @@ export default function ModalNewBooking({
   const [vehicleId, setVehicleId] = useState<string>("innova-crysta");
   const [pickupLocation, setPickupLocation] = useState("Kukatpally, Hyderabad");
   const [dropLocation, setDropLocation] = useState("Shamshabad RGI Airport");
-  const [pickupDateTime, setPickupDateTime] = useState(
-    new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString().slice(0, 16)
-  );
+  const [pickupDateTime, setPickupDateTime] = useState(() => getDefaultLocalDateTime(2));
   const [priceOverride, setPriceOverride] = useState<number | "">("");
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const resetForm = () => {
+    setCustomerName("");
+    setCustomerPhone("");
+    setTripType("airport");
+    setVehicleId("innova-crysta");
+    setPickupLocation("Kukatpally, Hyderabad");
+    setDropLocation("Shamshabad RGI Airport");
+    setPickupDateTime(getDefaultLocalDateTime(2));
+    setPriceOverride("");
+    setNotes("");
+    setErrorMsg(null);
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      setPickupDateTime(getDefaultLocalDateTime(2));
+      setErrorMsg(null);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const selectedVehicle = SADHGURU_FLEET.find((f) => f.id === vehicleId) || SADHGURU_FLEET[2];
+  const matchedRateCard = rateCards.find((r) => r.vehicle_id === selectedVehicle.id);
+
+  const airportRate = matchedRateCard?.airport_flat_rate ?? selectedVehicle.airportFlatRate;
+  const localRate = matchedRateCard?.local_8hr_80km ?? selectedVehicle.local8hr80km;
+  const perKmRate = matchedRateCard?.per_km_rate ?? selectedVehicle.perKmRate;
+  const minKmPerDay = matchedRateCard?.min_km_per_day || 300;
 
   const computedPrice =
     tripType === "airport"
-      ? selectedVehicle.airportFlatRate
+      ? airportRate
       : tripType === "local"
-      ? selectedVehicle.local8hr80km
-      : selectedVehicle.perKmRate * 300;
+      ? localRate
+      : perKmRate * minKmPerDay;
 
   const finalPrice = priceOverride !== "" ? Number(priceOverride) : computedPrice;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName || !customerPhone) {
-      alert("Please provide customer name and phone number.");
+    setErrorMsg(null);
+
+    const trimmedName = customerName.trim();
+    const phoneDigits = customerPhone.replace(/\D/g, "");
+    if (!trimmedName || !customerPhone.trim()) {
+      setErrorMsg("Please provide passenger name and phone number.");
+      return;
+    }
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      setErrorMsg("Please enter a valid 10-digit WhatsApp/phone number.");
+      return;
+    }
+
+    const parsedDate = new Date(pickupDateTime);
+    if (Number.isNaN(parsedDate.getTime())) {
+      setErrorMsg("Please select a valid pickup date and time.");
       return;
     }
 
@@ -59,27 +105,30 @@ export default function ModalNewBooking({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          customerName,
-          customerPhone,
+          customerName: trimmedName,
+          customerPhone: customerPhone.trim(),
           tripType,
           vehicleId: selectedVehicle.id,
           vehicleName: selectedVehicle.name,
-          pickupLocation,
-          dropLocation,
-          pickupDateTime: new Date(pickupDateTime).toISOString(),
+          pickupLocation: pickupLocation.trim(),
+          dropLocation: dropLocation.trim(),
+          pickupDateTime: parsedDate.toISOString(),
           estimatedPrice: finalPrice,
-          notes,
+          notes: notes.trim(),
         }),
       });
 
+      const data = await res.json().catch(() => null);
       if (res.ok) {
+        resetForm();
         onBookingCreated();
         onClose();
       } else {
-        alert("Failed to create booking.");
+        setErrorMsg(data?.error || "Failed to create booking. Please try again.");
       }
     } catch (err) {
       console.error("Booking creation error:", err);
+      setErrorMsg("Network error while creating booking. Please check your connection.");
     } finally {
       setLoading(false);
     }
@@ -104,6 +153,11 @@ export default function ModalNewBooking({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4 text-xs">
+          {errorMsg && (
+            <div className="px-3.5 py-2.5 rounded-2xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/80 text-red-700 dark:text-red-300 font-semibold">
+              {errorMsg}
+            </div>
+          )}
           {/* Passenger details */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
@@ -211,10 +265,13 @@ export default function ModalNewBooking({
               </label>
               <input
                 type="number"
+                min={0}
                 placeholder={`Auto: ₹${computedPrice}`}
                 value={priceOverride}
                 onChange={(e) =>
-                  setPriceOverride(e.target.value ? Number(e.target.value) : "")
+                  setPriceOverride(
+                    e.target.value === "" ? "" : Math.max(0, Number(e.target.value))
+                  )
                 }
                 className="w-full px-3.5 py-2.5 rounded-2xl bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white outline-none font-bold text-emerald-600 dark:text-emerald-400"
               />

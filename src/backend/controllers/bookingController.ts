@@ -34,6 +34,9 @@ export async function handleCreateBooking(req: NextRequest) {
       return apiError("Missing required booking details (Name, Phone, Pickup, Drop).", 400);
     }
 
+    const rawPrice = body.estimated_price ?? body.estimatedPrice;
+    const parsedPrice = rawPrice !== undefined && rawPrice !== "" ? Number(rawPrice) : NaN;
+
     const { booking, whatsappLink } = await bookingService.createBooking({
       customer_name: customerName,
       customer_phone: customerPhone,
@@ -42,7 +45,7 @@ export async function handleCreateBooking(req: NextRequest) {
       pickup_address: pickupAddress,
       drop_address: dropAddress,
       pickup_datetime: body.pickup_datetime || body.pickupDateTime || new Date().toISOString(),
-      estimated_price: Number(body.estimated_price || body.estimatedPrice) || 1999,
+      estimated_price: !Number.isNaN(parsedPrice) && parsedPrice >= 0 ? parsedPrice : 1999,
       notes: body.notes || "",
     });
 

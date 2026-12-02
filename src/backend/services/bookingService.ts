@@ -16,7 +16,7 @@ export const bookingService = {
       pickup_address: data.pickup_address || "Kukatpally, Hyderabad",
       drop_address: data.drop_address || "Shamshabad Airport",
       pickup_datetime: data.pickup_datetime || new Date().toISOString(),
-      estimated_price: data.estimated_price || 1999,
+      estimated_price: data.estimated_price ?? 1999,
       status: "Pending",
       notes: data.notes || "",
     });
