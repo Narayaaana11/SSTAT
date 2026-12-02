@@ -1,6 +1,6 @@
 "use client";
 
-import React, { FC, useState, useMemo } from "react";
+import React, { FC, useState, useMemo, useEffect } from "react";
 import {
   UsersIcon,
   PlusIcon,
@@ -39,6 +39,10 @@ export default function DriversView({
   const [pageSize, setPageSize] = useState<number>(6);
 
   const query = internalSearch || searchFilter;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [query]);
 
   const filteredDrivers = useMemo(() => {
     return drivers.filter((d) => {

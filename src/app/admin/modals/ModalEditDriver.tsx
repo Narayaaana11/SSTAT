@@ -60,8 +60,8 @@ export default function ModalEditDriver({
         onSaved();
         onClose();
       } else {
-        const data = await res.json();
-        alert(data.message || "Failed to update chauffeur.");
+        const data = await res.json().catch(() => null);
+        alert(data?.error || data?.message || "Failed to update chauffeur.");
       }
     } catch (err) {
       console.error("Update chauffeur error:", err);

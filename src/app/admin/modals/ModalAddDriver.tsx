@@ -45,10 +45,15 @@ export default function ModalAddDriver({
       });
 
       if (res.ok) {
+        setName("");
+        setPhone("");
+        setAssignedVehicle("TS 08 UB 4512 (Innova Crysta)");
+        setPassword("sadhguru123");
         onDriverAdded();
         onClose();
       } else {
-        alert("Failed to add driver.");
+        const data = await res.json().catch(() => null);
+        alert(data?.error || "Failed to add driver.");
       }
     } catch (err) {
       console.error("Add driver error:", err);
