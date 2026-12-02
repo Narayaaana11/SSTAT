@@ -23,6 +23,26 @@ interface LiveRouteCard {
   highlight: string;
 }
 
+const ROUTE_IMAGE_MAP: Record<string, { image: string; href: string }> = {
+  srisailam: { image: "/images/srisailam-dam.jpg", href: "/hyderabad-to-srisailam-cabs" },
+  tirupati: { image: "/images/Tirupati.jpg", href: "/hyderabad-to-tirupati-cabs" },
+  vijayawada: { image: "/images/Vijayawada.avif", href: "/blog/vijayawada-trip" },
+  yadagirigutta: { image: "/images/warangal.jpg", href: "/hyderabad-to-yadagirigutta-cabs" },
+  shirdi: { image: "/images/shirdi.jpeg", href: "/hyderabad-to-shirdi-cabs" },
+  vizag: { image: "/images/vizag.jpg", href: "/blog/south-india-circuits" },
+};
+
+function resolveRouteAssets(title: string, toLocation?: string) {
+  const haystack = `${title} ${toLocation || ""}`.toLowerCase();
+  for (const [key, val] of Object.entries(ROUTE_IMAGE_MAP)) {
+    if (haystack.includes(key)) return val;
+  }
+  return {
+    image: "/images/srisailam-dam.jpg",
+    href: `/checkout?trip=outstation&drop=${encodeURIComponent(toLocation || title)}`,
+  };
+}
+
 const SectionPopularRoutes: FC<SectionPopularRoutesProps> = ({ className = "" }) => {
   const [liveRoutes, setLiveRoutes] = useState<LiveRouteCard[]>([]);
 
@@ -32,15 +52,18 @@ const SectionPopularRoutes: FC<SectionPopularRoutesProps> = ({ className = "" })
       .then((data) => {
         if (data.success && Array.isArray(data.routes)) {
           const published = data.routes.filter((r: any) => r.is_published !== false);
-          const mapped: LiveRouteCard[] = published.map((r: any) => ({
-            route: r.title,
-            href: r.href || `/checkout?trip=outstation&drop=${encodeURIComponent(r.to_location || r.title)}`,
-            dist: `${r.distance_km} km`,
-            duration: `${Math.round((r.distance_km / 50) * 10) / 10} Hrs`,
-            price: `₹${Number(r.sedan_price || 0).toLocaleString("en-IN")}`,
-            image: r.image || "/images/srisailam-dam.jpg",
-            highlight: r.description || `${r.from_location} to ${r.to_location}`,
-          }));
+          const mapped: LiveRouteCard[] = published.map((r: any) => {
+            const assets = resolveRouteAssets(r.title || "", r.to_location);
+            return {
+              route: r.title,
+              href: r.href || assets.href,
+              dist: `${r.distance_km} km`,
+              duration: `${Math.round((r.distance_km / 50) * 10) / 10} Hrs`,
+              price: `₹${Number(r.sedan_price || 0).toLocaleString("en-IN")}`,
+              image: r.image || assets.image,
+              highlight: r.description || `${r.from_location} to ${r.to_location}`,
+            };
+          });
           setLiveRoutes(mapped);
         }
       })
