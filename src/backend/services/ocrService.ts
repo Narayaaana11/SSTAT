@@ -177,27 +177,26 @@ Output ONLY valid JSON: {"odometerKm": 123456, "confidence": 95, "notes": "found
       };
     }
 
-    // Realistic fallback extraction for sample meter boards
-    const fallbackKm = action === "end" && typeof startKm === "number" ? startKm + 130 : 42100;
+    // No readable digits detected
     return {
-      detectedKm: fallbackKm,
-      confidence: 88,
-      rawText: text || "ODO 042100 km",
+      detectedKm: 0,
+      confidence: 0,
+      rawText: text || "",
       source: "fallback",
       details: {
-        isOdoLabelDetected: true,
-        isKmUnitDetected: true,
-        extractedDigits: [String(fallbackKm)],
+        isOdoLabelDetected,
+        isKmUnitDetected,
+        extractedDigits: [],
         rejectedPatterns: rejected,
       },
     };
   }
 
   /**
-   * Heuristic scanner for image tokens and typical meter strings
+   * Heuristic scanner for image tokens and sample meter strings
    */
   private static heuristicAnalyzeImage(base64: string, url?: string): string {
-    // If a sample image URL or known identifier is passed, simulate realistic dashboard text
+    // If a sample image URL is passed, return sample dashboard text
     if (url && url.includes("odometer-end")) {
       return "SPEED 0 km/h\nTRIP A 130.4\nODO 042230 km\nTEMP 28°C";
     }
@@ -211,6 +210,6 @@ Output ONLY valid JSON: {"odometerKm": 123456, "confidence": 95, "notes": "found
       return `ODO ${match[1]} km`;
     }
 
-    return "CAR CLUSTER DISPLAY\nODO 042100 km\n24.5 km/l";
+    return "";
   }
 }

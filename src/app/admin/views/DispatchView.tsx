@@ -2,7 +2,7 @@
 
 import SelectDropdown from "@/shared/SelectDropdown";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   TruckIcon,
   UserPlusIcon,
@@ -58,6 +58,10 @@ export default function DispatchView({
   // Pagination State
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchFilter]);
 
   // Filter Bookings
   const filteredBookings = useMemo(() => {
@@ -184,7 +188,7 @@ export default function DispatchView({
       <div className="p-4 sm:p-5 rounded-3xl bg-white/80 dark:bg-neutral-900/80 backdrop-blur-xl border border-neutral-200/80 dark:border-neutral-800/80 shadow-xl flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
         {/* Status Tabs (Horizontally Scrollable Pill Row) */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 flex-nowrap w-full md:w-auto max-w-full">
-          {["ALL", "PENDING", "CONFIRMED", "DRIVER ASSIGNED", "COMPLETED", "CANCELLED"].map(
+          {["ALL", "PENDING", "CONFIRMED", "DRIVER ASSIGNED", "IN PROGRESS", "COMPLETED", "CANCELLED"].map(
             (tab) => {
               const count =
                 tab === "ALL"

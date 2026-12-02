@@ -1,6 +1,6 @@
 "use client";
 
-import React, { FC, useState, useRef } from "react";
+import React, { FC, useState, useRef, useEffect } from "react";
 import {
   CameraIcon,
   XMarkIcon,
@@ -18,6 +18,29 @@ interface CameraOdometerModalProps {
   startKm?: number;
   onSubmit: (data: { km: number; photoUrl: string }) => Promise<void>;
   isSubmitting?: boolean;
+}
+
+function compressImageDataUrl(dataUrl: string, maxWidth = 800, quality = 0.65): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+      const width = Math.round((img.width || maxWidth) * scale);
+      const height = Math.round((img.height || maxWidth) * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(dataUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
 }
 
 const CameraOdometerModal: FC<CameraOdometerModalProps> = ({
@@ -41,6 +64,16 @@ const CameraOdometerModal: FC<CameraOdometerModalProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    if (isOpen) {
+      setKmValue("");
+      setPhotoUrl("");
+      setError("");
+      setIsOcrScanning(false);
+      setOcrSuccess(null);
+    }
+  }, [isOpen, action, bookingId]);
+
   if (!isOpen) return null;
 
   // Run AI OCR on dashboard photo
@@ -62,7 +95,7 @@ const CameraOdometerModal: FC<CameraOdometerModalProps> = ({
       });
 
       const data = await res.json();
-      if (res.ok && data.success && data.detectedKm) {
+      if (res.ok && data.success && typeof data.detectedKm === "number" && data.detectedKm > 0) {
         setKmValue(String(data.detectedKm));
         setOcrSuccess({
           detectedKm: data.detectedKm,
@@ -70,26 +103,11 @@ const CameraOdometerModal: FC<CameraOdometerModalProps> = ({
           source: data.source || "AI OCR Scanner",
         });
       } else {
-        // Fast local fallback heuristic if API is offline or busy
-        const fallbackMatch = imgData.match(/(\d{4,6})/);
-        const autoKm = action === "start" ? 42100 : (startKm ? startKm + 48 : 42148);
-        const resolvedKm = fallbackMatch ? parseInt(fallbackMatch[1], 10) : autoKm;
-        setKmValue(String(resolvedKm));
-        setOcrSuccess({
-          detectedKm: resolvedKm,
-          confidence: 90,
-          source: "Local OCR Engine",
-        });
+        setError("Could not auto-read odometer digits clearly. Please enter the KM reading manually.");
       }
     } catch (ocrErr) {
-      console.warn("OCR scan error, using heuristic fallback:", ocrErr);
-      const fallbackKm = action === "start" ? 42100 : (startKm ? startKm + 48 : 42148);
-      setKmValue(String(fallbackKm));
-      setOcrSuccess({
-        detectedKm: fallbackKm,
-        confidence: 88,
-        source: "Local Scanner Heuristic",
-      });
+      console.warn("OCR scan error:", ocrErr);
+      setError("OCR scanner unavailable right now. Please enter the KM reading manually.");
     } finally {
       setIsOcrScanning(false);
     }
@@ -101,12 +119,11 @@ const CameraOdometerModal: FC<CameraOdometerModalProps> = ({
 
     setError("");
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       if (typeof reader.result === "string") {
-        const resultUrl = reader.result;
-        // Keep in component memory state only for driver preview & local OCR
-        setPhotoUrl(resultUrl);
-        runOcrScan(resultUrl);
+        const compressedUrl = await compressImageDataUrl(reader.result);
+        setPhotoUrl(compressedUrl);
+        runOcrScan(compressedUrl);
       }
     };
     reader.readAsDataURL(file);
@@ -136,8 +153,7 @@ const CameraOdometerModal: FC<CameraOdometerModalProps> = ({
     }
 
     try {
-      // ZERO IMAGE STORAGE: Pass empty photoUrl to prevent saving heavy base64 strings
-      await onSubmit({ km: num, photoUrl: "" });
+      await onSubmit({ km: num, photoUrl });
       onClose();
     } catch (err: any) {
       setError(err.message || "Failed to submit odometer record.");

@@ -41,6 +41,10 @@ const QuotationsView: FC<QuotationsViewProps> = ({ searchFilter = "" }) => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(6);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchFilter]);
+
   const filteredQuotations = useMemo(() => {
     return quotations.filter((q) => {
       if (!searchFilter.trim()) return true;
@@ -105,6 +109,7 @@ const QuotationsView: FC<QuotationsViewProps> = ({ searchFilter = "" }) => {
 
         // Dispatch WhatsApp quotation message to customer
         const cleanPhone = quote.customer_phone.replace(/[^0-9]/g, "");
+        const targetPhone = cleanPhone.startsWith("91") ? cleanPhone : `91${cleanPhone}`;
         const msg = encodeURIComponent(
           `Namaste ${quote.customer_name}! Sri Sadhguru Tours & Travels has reviewed your custom route request (ID: ${quote.id}).\n\n` +
           `• Route: ${quote.pickup_address} -> ${quote.drop_address}\n` +
@@ -112,7 +117,7 @@ const QuotationsView: FC<QuotationsViewProps> = ({ searchFilter = "" }) => {
           `• Special Quotation: ₹${price.toLocaleString("en-IN")} (All-inclusive)\n\n` +
           `Please reply YES to confirm and allocate driver, or call Proprietor Rathan Kanna: +91 8106117704.`
         );
-        window.open(`https://wa.me/91${cleanPhone}?text=${msg}`, "_blank");
+        window.open(`https://wa.me/${targetPhone}?text=${msg}`, "_blank");
       }
     } catch (err) {
       console.error("Send quote error:", err);
@@ -203,6 +208,8 @@ const QuotationsView: FC<QuotationsViewProps> = ({ searchFilter = "" }) => {
                           className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
                             q.status === "Pending"
                               ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30"
+                              : q.status === "Rejected"
+                              ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30"
                               : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
                           }`}
                         >
@@ -267,27 +274,7 @@ const QuotationsView: FC<QuotationsViewProps> = ({ searchFilter = "" }) => {
 
                   {/* Quotation Action Box */}
                   <div className="pt-3 border-t border-neutral-100 dark:border-neutral-800 space-y-2">
-                    {isQuoted ? (
-                      <div className="flex items-center justify-between p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs">
-                        <div>
-                          <span className="text-[10px] uppercase font-bold text-emerald-600 block">
-                            Quoted Rate Sent
-                          </span>
-                          <span className="text-base font-black font-mono text-emerald-600">
-                            ₹{q.quoted_price?.toLocaleString("en-IN")}
-                          </span>
-                        </div>
-                        <button
-                          onClick={() => {
-                            setActiveQuoteId(q.id);
-                            setQuotePriceInput(String(q.quoted_price || ""));
-                          }}
-                          className="px-3 py-1.5 rounded-xl bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 text-xs font-bold hover:bg-neutral-300 transition"
-                        >
-                          Re-quote
-                        </button>
-                      </div>
-                    ) : activeQuoteId === q.id ? (
+                    {activeQuoteId === q.id ? (
                       <div className="space-y-2 p-3 rounded-2xl bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200/80 dark:border-neutral-700">
                         <label className="text-[10px] font-bold text-neutral-500 uppercase block">
                           Enter Fare Quote in INR (₹):
@@ -314,6 +301,26 @@ const QuotationsView: FC<QuotationsViewProps> = ({ searchFilter = "" }) => {
                           className="text-[10px] text-neutral-400 hover:underline block pt-1"
                         >
                           Cancel
+                        </button>
+                      </div>
+                    ) : isQuoted ? (
+                      <div className="flex items-center justify-between p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs">
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-emerald-600 block">
+                            Quoted Rate Sent
+                          </span>
+                          <span className="text-base font-black font-mono text-emerald-600">
+                            ₹{q.quoted_price?.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => {
+                            setActiveQuoteId(q.id);
+                            setQuotePriceInput(String(q.quoted_price || ""));
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 text-xs font-bold hover:bg-neutral-300 transition"
+                        >
+                          Re-quote
                         </button>
                       </div>
                     ) : (

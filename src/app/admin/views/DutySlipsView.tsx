@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   DocumentTextIcon,
   PrinterIcon,
@@ -36,6 +36,10 @@ export default function DutySlipsView({
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchFilter]);
 
   const filteredSlips = useMemo(() => {
     return dutySlips.filter((s) => {
@@ -201,7 +205,7 @@ export default function DutySlipsView({
               No Duty Slips Recorded
             </h4>
             <p className="text-xs text-neutral-400 mt-1 max-w-sm mx-auto">
-              Completed duty slips from drivers via `/trip-sheet` will appear here automatically with touch signatures.
+              Completed duty slips from drivers via <code className="font-mono text-neutral-500 dark:text-neutral-300">/trip-sheet</code> will appear here automatically with touch signatures.
             </p>
           </div>
         ) : (
