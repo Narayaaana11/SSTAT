@@ -4,7 +4,7 @@ import React, { FC, useState, useEffect } from "react";
 import Image from "next/image";
 import Heading from "@/shared/Heading";
 import Badge from "@/shared/Badge";
-import { SADHGURU_FLEET, SADHGURU_CONTACT, FleetVehicle } from "@/data/sadhguruFleet";
+import { SADHGURU_CONTACT, FleetVehicle } from "@/data/sadhguruFleet";
 import { CheckCircleIcon, WhatsAppIcon } from "@/components/icons";
 import { SpotlightCard, ShinyText, MagneticButton, Float, BorderBeam } from "@/components/reactbits";
 
@@ -13,20 +13,22 @@ export interface SectionFleetOverviewProps {
 }
 
 const SectionFleetOverview: FC<SectionFleetOverviewProps> = ({ className = "" }) => {
-  const [liveFleet, setLiveFleet] = useState<FleetVehicle[]>(SADHGURU_FLEET);
+  const [liveFleet, setLiveFleet] = useState<FleetVehicle[]>([]);
 
   useEffect(() => {
     fetch("/api/fleet?published=true")
       .then((res) => res.json())
       .then((data) => {
-        if (data.success && Array.isArray(data.vehicles) && data.vehicles.length > 0) {
+        if (data.success && Array.isArray(data.vehicles)) {
           setLiveFleet(data.vehicles);
         }
       })
       .catch((err) => {
-        console.warn("Using offline fallback for fleet overview:", err);
+        console.warn("Failed to load fleet overview:", err);
       });
   }, []);
+
+  if (liveFleet.length === 0) return null;
 
   return (
     <div className={`nc-SectionFleetOverview relative ${className}`}>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { FC, useState, useEffect } from "react";
-import { COMPANIES_SERVED, ClientCompany } from "@/data/companiesServed";
+import { ClientCompany } from "@/data/companiesServed";
 import { BuildingOfficeIcon, SparklesIcon, CheckBadgeIcon } from "@heroicons/react/24/outline";
 
 export interface SectionCompaniesServedProps {
@@ -10,14 +10,14 @@ export interface SectionCompaniesServedProps {
 
 const SectionCompaniesServed: FC<SectionCompaniesServedProps> = ({ className = "" }) => {
   const [isPaused, setIsPaused] = useState(false);
-  const [companies, setCompanies] = useState<ClientCompany[]>(COMPANIES_SERVED);
+  const [companies, setCompanies] = useState<ClientCompany[]>([]);
 
   useEffect(() => {
     async function loadDynamicCompanies() {
       try {
         const res = await fetch("/api/companies");
         const data = await res.json();
-        if (data.success && Array.isArray(data.companies) && data.companies.length > 0) {
+        if (data.success && Array.isArray(data.companies)) {
           const mapped: ClientCompany[] = data.companies.map((c: any) => ({
             id: c.id,
             name: c.name,
@@ -29,11 +29,13 @@ const SectionCompaniesServed: FC<SectionCompaniesServedProps> = ({ className = "
           setCompanies(mapped);
         }
       } catch (e) {
-        // Fallback to static COMPANIES_SERVED
+        setCompanies([]);
       }
     }
     loadDynamicCompanies();
   }, []);
+
+  if (companies.length === 0) return null;
 
   // Duplicate list to achieve continuous seamless loop
   const marqueeList = [...companies, ...companies];

@@ -4,7 +4,7 @@ import React, { FC, useState, useEffect } from "react";
 import Link from "next/link";
 import { SparklesIcon, TagIcon, CalendarDaysIcon, ArrowRightIcon, TruckIcon } from "@heroicons/react/24/outline";
 import { WhatsAppIcon } from "@/components/icons";
-import { FESTIVAL_POSTERS, FestivalPoster } from "@/data/festivalOffers";
+import { FestivalPoster } from "@/data/festivalOffers";
 import { SADHGURU_CONTACT } from "@/data/sadhguruFleet";
 import { SpotlightCard } from "@/components/reactbits";
 
@@ -13,14 +13,14 @@ export interface SectionFestivalOffersProps {
 }
 
 const SectionFestivalOffers: FC<SectionFestivalOffersProps> = ({ className = "" }) => {
-  const [posters, setPosters] = useState<FestivalPoster[]>(FESTIVAL_POSTERS);
+  const [posters, setPosters] = useState<FestivalPoster[]>([]);
 
   useEffect(() => {
     async function loadDynamicOffers() {
       try {
         const res = await fetch("/api/festivals");
         const data = await res.json();
-        if (data.success && Array.isArray(data.offers) && data.offers.length > 0) {
+        if (data.success && Array.isArray(data.offers)) {
           const mapped: FestivalPoster[] = data.offers.map((o: any) => ({
             id: o.id,
             festivalName: o.festival_name || o.festivalName,
@@ -40,7 +40,7 @@ const SectionFestivalOffers: FC<SectionFestivalOffersProps> = ({ className = "" 
           setPosters(mapped);
         }
       } catch (e) {
-        // Fallback to static FESTIVAL_POSTERS
+        setPosters([]);
       }
     }
     loadDynamicOffers();

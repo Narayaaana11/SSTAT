@@ -13,93 +13,43 @@ export interface SectionPopularRoutesProps {
   className?: string;
 }
 
-const routes = [
-  {
-    route: "Hyderabad to Srisailam",
-    href: "/hyderabad-to-srisailam-cabs",
-    dist: "213 km",
-    duration: "4.5 Hrs",
-    price: "₹4,500",
-    image: "/images/srisailam-dam.jpg",
-    highlight: "Mallikarjuna Jyotirlinga",
-  },
-  {
-    route: "Hyderabad to Tirupati",
-    href: "/hyderabad-to-tirupati-cabs",
-    dist: "570 km",
-    duration: "9.5 Hrs",
-    price: "₹8,200",
-    image: "/images/Tirupati.jpg",
-    highlight: "Lord Venkateswara Temple",
-  },
-  {
-    route: "Hyderabad to Vijayawada",
-    href: "/blog/vijayawada-trip",
-    dist: "275 km",
-    duration: "5.0 Hrs",
-    price: "₹3,800",
-    image: "/images/Vijayawada.avif",
-    highlight: "Kanaka Durga Temple",
-  },
-  {
-    route: "Hyderabad to Yadagirigutta",
-    href: "/hyderabad-to-yadagirigutta-cabs",
-    dist: "65 km",
-    duration: "1.5 Hrs",
-    price: "₹2,499",
-    image: "/images/warangal.jpg",
-    highlight: "Yadadri Temple Same-Day",
-  },
-  {
-    route: "Hyderabad to Shirdi",
-    href: "/hyderabad-to-shirdi-cabs",
-    dist: "590 km",
-    duration: "10.5 Hrs",
-    price: "₹8,900",
-    image: "/images/shirdi.jpeg",
-    highlight: "Sai Baba Samadhi Mandir",
-  },
-  {
-    route: "Hyderabad to Vizag",
-    href: "/blog/south-india-circuits",
-    dist: "620 km",
-    duration: "11 Hrs",
-    price: "₹9,500",
-    image: "/images/vizag.jpg",
-    highlight: "Simhachalam & RK Beach",
-  },
-];
+interface LiveRouteCard {
+  route: string;
+  href: string;
+  dist: string;
+  duration: string;
+  price: string;
+  image: string;
+  highlight: string;
+}
 
 const SectionPopularRoutes: FC<SectionPopularRoutesProps> = ({ className = "" }) => {
-  const [liveRoutes, setLiveRoutes] = useState(routes);
+  const [liveRoutes, setLiveRoutes] = useState<LiveRouteCard[]>([]);
 
   useEffect(() => {
     fetch("/api/routes-cms?category=outstation_route")
       .then((res) => res.json())
       .then((data) => {
-        if (data.success && Array.isArray(data.routes) && data.routes.length > 0) {
+        if (data.success && Array.isArray(data.routes)) {
           const published = data.routes.filter((r: any) => r.is_published !== false);
-          if (published.length > 0) {
-            const mapped = published.map((r: any, idx: number) => {
-              const fallback = routes[idx % routes.length];
-              return {
-                route: r.title,
-                href: fallback.href,
-                dist: `${r.distance_km} km`,
-                duration: `${Math.round((r.distance_km / 50) * 10) / 10} Hrs`,
-                price: `₹${r.sedan_price.toLocaleString("en-IN")}`,
-                image: fallback.image,
-                highlight: r.description || fallback.highlight,
-              };
-            });
-            setLiveRoutes(mapped);
-          }
+          const mapped: LiveRouteCard[] = published.map((r: any) => ({
+            route: r.title,
+            href: r.href || `/checkout?trip=outstation&drop=${encodeURIComponent(r.to_location || r.title)}`,
+            dist: `${r.distance_km} km`,
+            duration: `${Math.round((r.distance_km / 50) * 10) / 10} Hrs`,
+            price: `₹${Number(r.sedan_price || 0).toLocaleString("en-IN")}`,
+            image: r.image || "/images/srisailam-dam.jpg",
+            highlight: r.description || `${r.from_location} to ${r.to_location}`,
+          }));
+          setLiveRoutes(mapped);
         }
       })
       .catch((err) => {
-        console.warn("Using offline fallback for outstation routes:", err);
+        console.warn("Failed to load outstation routes:", err);
       });
   }, []);
+
+  if (liveRoutes.length === 0) return null;
 
   return (
     <div className={`nc-SectionPopularRoutes relative ${className}`}>

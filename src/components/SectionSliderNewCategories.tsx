@@ -104,7 +104,7 @@ const SectionSliderNewCategories: FC<SectionSliderNewCategoriesProps> = ({
   subHeading = "Popular places to recommends for you",
   className = "",
   itemClassName = "",
-  categories = DEMO_CATS,
+  categories = [],
   itemPerRow = 5,
   categoryCardType = "card3",
   sliderStyle = "style1",
@@ -118,20 +118,20 @@ const SectionSliderNewCategories: FC<SectionSliderNewCategoriesProps> = ({
     fetch("/api/places-cms?published=true")
       .then((res) => res.json())
       .then((data) => {
-        if (data.success && Array.isArray(data.hubs) && data.hubs.length > 0) {
+        if (data.success && Array.isArray(data.hubs)) {
           const mapped: TaxonomyType[] = data.hubs.map((h: any) => ({
             id: h.id,
             href: h.href as any,
             name: h.name,
             taxonomy: "category",
-            count: h.count || 200,
+            count: h.count || 0,
             thumbnail: h.thumbnail || "/images/hubs/shamshabad-airport.jpg",
           }));
           setLiveCategories(mapped);
         }
       })
       .catch((err) => {
-        console.warn("Using offline fallback for places/hubs:", err);
+        console.warn("Failed to load places/hubs:", err);
       });
   }, []);
 
@@ -187,7 +187,7 @@ const SectionSliderNewCategories: FC<SectionSliderNewCategoriesProps> = ({
     }
   };
 
-  if (!numberOfItems) return null;
+  if (!numberOfItems || liveCategories.length === 0) return null;
 
   return (
     <div className={`nc-SectionSliderNewCategories ${className}`}>

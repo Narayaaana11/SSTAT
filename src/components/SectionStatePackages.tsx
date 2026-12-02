@@ -222,16 +222,23 @@ const STATE_DATA: Record<StateKey, DestinationCard[]> = {
   ],
 };
 
+const EMPTY_STATE_DATA: Record<StateKey, DestinationCard[]> = {
+  "Andhra Pradesh": [],
+  "Karnataka": [],
+  "Tamil Nadu": [],
+  "Kerala": [],
+};
+
 const SectionStatePackages: FC<SectionStatePackagesProps> = ({ className = "" }) => {
   const tabs: StateKey[] = ["Andhra Pradesh", "Karnataka", "Tamil Nadu", "Kerala"];
   const [activeTab, setActiveTab] = useState<StateKey>("Andhra Pradesh");
-  const [dynamicStateData, setDynamicStateData] = useState<Record<StateKey, DestinationCard[]>>(STATE_DATA);
+  const [dynamicStateData, setDynamicStateData] = useState<Record<StateKey, DestinationCard[]>>(EMPTY_STATE_DATA);
 
   React.useEffect(() => {
     fetch("/api/tours-cms?published=true")
       .then((res) => res.json())
       .then((data) => {
-        if (data.success && Array.isArray(data.packages) && data.packages.length > 0) {
+        if (data.success && Array.isArray(data.packages)) {
           const grouped: Record<StateKey, DestinationCard[]> = {
             "Andhra Pradesh": [],
             "Karnataka": [],
@@ -250,18 +257,16 @@ const SectionStatePackages: FC<SectionStatePackagesProps> = ({ className = "" })
               });
             }
           });
-          (Object.keys(STATE_DATA) as Array<keyof typeof STATE_DATA>).forEach((key) => {
-            if (grouped[key].length === 0) {
-              grouped[key] = STATE_DATA[key];
-            }
-          });
           setDynamicStateData(grouped);
         }
       })
       .catch((err) => {
-        console.warn("Using offline fallback for tour packages:", err);
+        console.warn("Failed to load tour packages:", err);
       });
   }, []);
+
+  const totalPackages = Object.values(dynamicStateData).reduce((sum, list) => sum + list.length, 0);
+  if (totalPackages === 0) return null;
 
   return (
     <div className={`nc-SectionStatePackages relative ${className}`} id="packages">

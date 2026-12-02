@@ -12,7 +12,6 @@ import AnimatedHeroGallery from "@/components/AnimatedHeroGallery";
 import HeroQuickBookingWidget from "@/components/HeroQuickBookingWidget";
 import SectionTrustBadges from "@/components/SectionTrustBadges";
 import BgGlassmorphism from "@/components/BgGlassmorphism";
-import { TaxonomyType } from "@/data/types";
 import SectionSliderNewCategories from "@/components/SectionSliderNewCategories";
 import SectionOurFeatures from "@/components/SectionOurFeatures";
 import BackgroundSection from "@/components/BackgroundSection";
@@ -33,65 +32,6 @@ import SectionCorporateMobility from "@/components/SectionCorporateMobility";
 import SectionCompaniesServed from "@/components/SectionCompaniesServed";
 import HomepageFaqSchema from "@/components/HomepageFaqSchema";
 import { AnimatedRouteBeam, ScrollReveal, ScrollVelocity } from "@/components/reactbits";
-
-const POPULAR_HUBS: TaxonomyType[] = [
-  {
-    id: "1",
-    href: "/cabs-in-kukatpally" as any,
-    name: "Kukatpally (IDL Lake)",
-    taxonomy: "category",
-    count: 240,
-    thumbnail: "/images/hubs/kukatpally-hq.jpg",
-  },
-  {
-    id: "2",
-    href: "/shamshabad-airport-taxi" as any,
-    name: "Shamshabad Airport (RGIA)",
-    taxonomy: "category",
-    count: 512,
-    thumbnail: "/images/hubs/shamshabad-airport.jpg",
-  },
-  {
-    id: "3",
-    href: "/cabs-in-kphb" as any,
-    name: "KPHB Colony (Nexus Mall)",
-    taxonomy: "category",
-    count: 180,
-    thumbnail: "/images/hubs/kphb-colony.jpg",
-  },
-  {
-    id: "4",
-    href: "/cabs-in-hitec-city" as any,
-    name: "Hitec City (Cyber Towers)",
-    taxonomy: "category",
-    count: 320,
-    thumbnail: "/images/hubs/hitec-city.jpg",
-  },
-  {
-    id: "5",
-    href: "/cabs-in-miyapur" as any,
-    name: "Miyapur (Ameenpur Lake)",
-    taxonomy: "category",
-    count: 155,
-    thumbnail: "/images/hubs/miyapur-hub.jpg",
-  },
-  {
-    id: "6",
-    href: "/cabs-in-medchal" as any,
-    name: "Medchal (Oxygen Park)",
-    taxonomy: "category",
-    count: 140,
-    thumbnail: "/images/hubs/medchal-kompally.jpg",
-  },
-  {
-    id: "7",
-    href: "/cabs-in-kamareddy-gandhari" as any,
-    name: "Gandhari & Kamareddy Hub",
-    taxonomy: "category",
-    count: 360,
-    thumbnail: "/images/hubs/kamareddy-gandhari.jpg",
-  },
-];
 
 function PageHome() {
   return (
@@ -137,7 +77,7 @@ function PageHome() {
         {/* 3. OPERATIONAL HUBS */}
         <ScrollReveal animation="fade-up">
           <SectionSliderNewCategories
-            categories={POPULAR_HUBS}
+            categories={[]}
             heading="Popular Hubs & RGIA Airport Routes"
             subHeading="Prompt 24x7 doorstep pickups across Kukatpally, KPHB, Miyapur, Hitec City, Medchal & Shamshabad Airport"
             sliderStyle="style2"
