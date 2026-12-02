@@ -31,7 +31,11 @@ interface DynamicRoute {
   created_at?: string;
 }
 
-const RoutesCmsView: FC = () => {
+interface RoutesCmsViewProps {
+  searchFilter?: string;
+}
+
+const RoutesCmsView: FC<RoutesCmsViewProps> = ({ searchFilter = "" }) => {
   const [routes, setRoutes] = useState<DynamicRoute[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState<"all" | "popular_hub" | "outstation_route" | "tour_package">("all");
@@ -83,17 +87,23 @@ const RoutesCmsView: FC = () => {
     }
   };
 
+  const activeQuery = (searchQuery || searchFilter).trim().toLowerCase();
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeQuery]);
+
   const filteredRoutes = useMemo(() => {
     return routes.filter((r) => {
       const matchesCategory = activeCategory === "all" || r.category === activeCategory;
       const matchesSearch =
-        !searchQuery.trim() ||
-        r.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        r.from_location.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        r.to_location.toLowerCase().includes(searchQuery.toLowerCase());
+        !activeQuery ||
+        r.title.toLowerCase().includes(activeQuery) ||
+        r.from_location.toLowerCase().includes(activeQuery) ||
+        r.to_location.toLowerCase().includes(activeQuery);
       return matchesCategory && matchesSearch;
     });
-  }, [routes, activeCategory, searchQuery]);
+  }, [routes, activeCategory, activeQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRoutes.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);

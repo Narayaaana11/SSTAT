@@ -355,7 +355,7 @@ export default function AdminDashboardPage({
 
           {visitedTabs.has("routes_cms") && (
             <div className={activeTab === "routes_cms" ? "block" : "hidden"}>
-              <RoutesCmsView />
+              <RoutesCmsView searchFilter={searchQuery} />
             </div>
           )}
 
@@ -399,7 +399,7 @@ export default function AdminDashboardPage({
 
           {visitedTabs.has("reviews") && (
             <div className={activeTab === "reviews" ? "block" : "hidden"}>
-              <ReputationView reviews={reviews} />
+              <ReputationView reviews={reviews} searchFilter={searchQuery} />
             </div>
           )}
 

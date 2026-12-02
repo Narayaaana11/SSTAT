@@ -13,9 +13,20 @@ import { SpotlightCard, AnimatedCounter } from "@/components/reactbits";
 
 interface ReputationViewProps {
   reviews: ReviewItem[];
+  searchFilter?: string;
 }
 
-export default function ReputationView({ reviews }: ReputationViewProps) {
+export default function ReputationView({ reviews, searchFilter = "" }: ReputationViewProps) {
+  const filteredReviews = reviews.filter((r) => {
+    const q = searchFilter.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      r.customer_name?.toLowerCase().includes(q) ||
+      r.customer_phone?.includes(q) ||
+      r.feedback_notes?.toLowerCase().includes(q) ||
+      r.booking_id?.toLowerCase().includes(q)
+    );
+  });
   const avgRating =
     reviews.length > 0
       ? Number(
@@ -108,23 +119,30 @@ export default function ReputationView({ reviews }: ReputationViewProps) {
             Customer Feedback & AI Reputation Logs
           </h3>
           <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium mt-0.5">
-            Incoming ratings generated from post-trip WhatsApp links (`/review`)
+            Incoming ratings generated from post-trip WhatsApp links (<code className="font-mono text-neutral-600 dark:text-neutral-300">/review</code>)
           </p>
         </div>
 
-        {reviews.length === 0 ? (
+        {filteredReviews.length === 0 ? (
           <div className="py-20 text-center text-neutral-400">
             <StarIcon className="w-12 h-12 mx-auto mb-3 text-neutral-300 dark:text-neutral-700" />
             <h4 className="text-sm font-bold text-neutral-700 dark:text-neutral-300">
-              No Feedback Entries Yet
+              {searchFilter.trim() ? "No Matching Feedback Entries" : "No Feedback Entries Yet"}
             </h4>
             <p className="text-xs text-neutral-400 mt-1 max-w-sm mx-auto">
-              When customers complete their reviews via `/review`, the results and AI drafts will appear here.
+              {searchFilter.trim() ? (
+                `No customer feedback matches "${searchFilter}".`
+              ) : (
+                <>
+                  When customers complete their reviews via{" "}
+                  <code className="font-mono text-neutral-500 dark:text-neutral-300">/review</code>, the results and AI drafts will appear here.
+                </>
+              )}
             </p>
           </div>
         ) : (
           <div className="divide-y divide-neutral-100 dark:divide-neutral-800/80">
-            {reviews.map((r) => {
+            {filteredReviews.map((r) => {
               const isPositive = r.overall_rating >= 4;
 
               return (

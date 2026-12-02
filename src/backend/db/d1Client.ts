@@ -542,7 +542,7 @@ function readLocalDb(): LocalDatabaseState {
       ];
       changed = true;
     }
-    if (!parsed.dynamic_routes) {
+    if (!parsed.dynamic_routes || parsed.dynamic_routes.length === 0) {
       parsed.dynamic_routes = [
         {
           id: "route-srisailam",
