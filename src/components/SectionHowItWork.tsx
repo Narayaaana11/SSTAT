@@ -45,11 +45,39 @@ const SectionHowItWork: FC<SectionHowItWorkProps> = ({
   className = "",
   data = DEMO_DATA,
 }) => {
+  const howToSchema = {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    name: "How to Book a 24x7 Cab with Sri Sadhguru Tours & Travels in Hyderabad",
+    description:
+      "Book a verified commercial taxi, Shamshabad RGIA airport cab, or outstation pilgrimage vehicle in 3 simple steps with zero surge pricing.",
+    totalTime: "PT2M",
+    supply: [
+      { "@type": "HowToSupply", name: "Pickup address and travel date/time" },
+      { "@type": "HowToSupply", name: "Destination and passenger count" },
+    ],
+    tool: [
+      { "@type": "HowToTool", name: "Phone (+91 81061 17704) or WhatsApp Instant Booking" },
+    ],
+    step: data.map((item, idx) => ({
+      "@type": "HowToStep",
+      position: idx + 1,
+      name: item.title.replace(/^\d+\.\s*/, ""),
+      text: item.desc,
+      url: "https://www.srisadhgurutoursandtravels.com/#how-it-works",
+    })),
+  };
+
   return (
     <div
+      id="how-it-works"
       className={`nc-SectionHowItWork ${className}`}
       data-nc-id="SectionHowItWork"
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(howToSchema) }}
+      />
       <Heading isCenter desc="Book in 3 simple steps — Your Journey, Our Responsibility">
         How It Works
       </Heading>

@@ -7,6 +7,7 @@ import BgGlassmorphism from "@/components/BgGlassmorphism";
 import BackgroundSection from "@/components/BackgroundSection";
 import SectionClientSay from "@/components/SectionClientSay";
 import SectionFleetOverview from "@/components/SectionFleetOverview";
+import PageJsonLd from "@/components/PageJsonLd";
 
 export const metadata: Metadata = {
   title: "About Us - 24x7 Cab & Bus Travel Service in Hyderabad",
@@ -22,6 +23,22 @@ export interface PageAboutProps {}
 const PageAbout: FC<PageAboutProps> = ({}) => {
   return (
     <div className={`nc-PageAbout overflow-hidden relative`}>
+      <PageJsonLd
+        breadcrumbs={[
+          { name: "Home", path: "/" },
+          { name: "About Us", path: "/about" },
+        ]}
+        schemas={[
+          {
+            "@context": "https://schema.org",
+            "@type": "AboutPage",
+            name: "About Sri Sadhguru Tours & Travels",
+            url: "https://www.srisadhgurutoursandtravels.com/about",
+            dateModified: "2026-12-02",
+            mainEntity: { "@id": "https://www.srisadhgurutoursandtravels.com/#organization" },
+          },
+        ]}
+      />
       {/* ======== BG GLASS ======== */}
       <BgGlassmorphism />
 

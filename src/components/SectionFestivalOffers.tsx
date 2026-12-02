@@ -34,7 +34,7 @@ const SectionFestivalOffers: FC<SectionFestivalOffersProps> = ({ className = "" 
             bookingCode: o.booking_code || o.bookingCode,
             startDate: o.start_date || o.startDate,
             endDate: o.end_date || o.endDate,
-            posterImage: o.image_url || "/images/festivals/sankranti-offer.jpg",
+            posterImage: o.image_url || "/images/sri-sadhguru-travels-banner.jpg",
             isActive: o.is_active !== undefined ? Boolean(o.is_active) : (o.isActive !== undefined ? Boolean(o.isActive) : true),
           }));
           setPosters(mapped);

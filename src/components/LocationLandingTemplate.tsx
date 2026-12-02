@@ -195,6 +195,41 @@ export default function LocationLandingTemplate({
     })),
   };
 
+  const breadcrumbSchemaJson = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Home",
+        item: "https://www.srisadhgurutoursandtravels.com",
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Locations",
+        item: "https://www.srisadhgurutoursandtravels.com/locations",
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: locationName,
+        item: "https://www.srisadhgurutoursandtravels.com/locations",
+      },
+    ],
+  };
+
+  const speakableSchemaJson = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: customHeading || `Best Cab Services & Car Rentals in ${locationName}`,
+    speakable: {
+      "@type": "SpeakableSpecification",
+      cssSelector: ["h1", ".aeo-speakable"],
+    },
+  };
+
   const mapQuery = encodeURIComponent(`${locationName}, Hyderabad, Telangana`);
 
   return (
@@ -207,6 +242,14 @@ export default function LocationLandingTemplate({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchemaJson) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchemaJson) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(speakableSchemaJson) }}
       />
 
       <div className="max-w-5xl mx-auto space-y-12">
@@ -230,7 +273,7 @@ export default function LocationLandingTemplate({
           <h1 className="text-2xl sm:text-5xl font-black tracking-tight leading-tight">
             <BlurText text={customHeading || `Best Cab Services & Car Rentals in ${locationName}`} delay={0.03} animateBy="words" />
           </h1>
-          <p className="text-blue-200 text-xs sm:text-base mt-2 max-w-2xl font-medium">
+          <p className="aeo-speakable text-blue-200 text-xs sm:text-base mt-2 max-w-2xl font-medium">
             {tagline}
           </p>
 

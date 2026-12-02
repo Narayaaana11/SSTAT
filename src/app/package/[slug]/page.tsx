@@ -19,6 +19,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { WhatsAppIcon } from "@/components/icons";
 import { SpotlightCard, StarBorder, ShinyText } from "@/components/reactbits";
+import PageJsonLd from "@/components/PageJsonLd";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -54,8 +55,37 @@ export default async function PackageDetailPage({ params }: Props) {
 
   const defaultWaMessage = `Hello Sri Sadhguru Travels, I would like to book the *${pkg.title}* (${pkg.duration}). Please share vehicle availability & final quotation.`;
 
+  const packageUrl = `https://www.srisadhgurutoursandtravels.com/package/${pkg.slug}`;
+  const touristTripSchema = {
+    "@context": "https://schema.org",
+    "@type": "TouristTrip",
+    name: pkg.title,
+    description: pkg.overview || pkg.tagline,
+    touristType: ["Family", "Pilgrimage", "Group"],
+    provider: { "@id": "https://www.srisadhgurutoursandtravels.com/#organization" },
+    offers: {
+      "@type": "Offer",
+      price: String(pkg.startingPrice),
+      priceCurrency: "INR",
+      availability: "https://schema.org/InStock",
+      url: packageUrl,
+    },
+    speakable: {
+      "@type": "SpeakableSpecification",
+      cssSelector: ["h1", ".aeo-speakable"],
+    },
+  };
+
   return (
     <div className="nc-PackageDetailPage py-10 sm:py-16">
+      <PageJsonLd
+        breadcrumbs={[
+          { name: "Home", path: "/" },
+          { name: "Tour Packages", path: "/package" },
+          { name: pkg.title, path: `/package/${pkg.slug}` },
+        ]}
+        schemas={[touristTripSchema]}
+      />
       <div className="container space-y-12">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-xs text-neutral-500">

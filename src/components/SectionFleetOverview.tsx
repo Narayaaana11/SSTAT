@@ -125,6 +125,42 @@ const SectionFleetOverview: FC<SectionFleetOverviewProps> = ({ className = "" })
         );
       })}
       </div>
+
+      {/* AEO / GEO Semantic Tariff Comparison Table */}
+      <div className="mt-12 rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/90 p-5 sm:p-8 shadow-sm">
+        <div className="mb-4">
+          <h3 className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-neutral-100">
+            What are the commercial cab and bus tariff rates in Hyderabad?
+          </h3>
+          <p className="aeo-direct-answer aeo-speakable text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 mt-1">
+            Sri Sadhguru Tours &amp; Travels offers fixed, non-surge commercial tariffs starting at ₹12/km for 5-seater sedans, ₹1,299 flat Shamshabad RGIA airport transfers, and ₹2,199 for 8-hour/80-km local packages.
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr className="border-b border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400 uppercase text-[11px] tracking-wider">
+                <th className="py-3 pr-4 font-bold">Vehicle Model</th>
+                <th className="py-3 px-4 font-bold">Capacity</th>
+                <th className="py-3 px-4 font-bold">Outstation / KM</th>
+                <th className="py-3 px-4 font-bold">RGIA Airport Flat</th>
+                <th className="py-3 pl-4 font-bold">Local 8Hr / 80KM</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800/80 text-neutral-800 dark:text-neutral-200">
+              {liveFleet.map((v) => (
+                <tr key={`row-${v.id}`} className="hover:bg-neutral-50 dark:hover:bg-neutral-800/40">
+                  <td className="py-3 pr-4 font-semibold">{v.name}</td>
+                  <td className="py-3 px-4">{v.capacity}</td>
+                  <td className="py-3 px-4 font-bold text-emerald-600 dark:text-emerald-400">₹{v.perKmRate}/km</td>
+                  <td className="py-3 px-4">₹{v.airportFlatRate.toLocaleString("en-IN")}</td>
+                  <td className="py-3 pl-4">₹{v.local8hr80km.toLocaleString("en-IN")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 };

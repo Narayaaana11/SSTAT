@@ -32,7 +32,7 @@ export const CORPORATE_SERVICES: CorporateServicePillar[] = [
       { label: "Industrial Hubs", value: "8+ Corridors" },
     ],
     ctaText: "Request Pharma Commute Proposal",
-    image: "/images/corporate/pharma-commute.jpg",
+    image: "/images/corporate/fleet-boarding-corporate.jpg",
   },
   {
     id: "it-transport",
@@ -54,7 +54,7 @@ export const CORPORATE_SERVICES: CorporateServicePillar[] = [
       { label: "Fleet Readiness", value: "15-Min Standby" },
     ],
     ctaText: "Setup Corporate Commute Plan",
-    image: "/images/corporate/it-shuttle.jpg",
+    image: "/images/hubs/hitec-city.jpg",
   },
   {
     id: "women-safety",
@@ -76,6 +76,6 @@ export const CORPORATE_SERVICES: CorporateServicePillar[] = [
       { label: "Dispatch Monitoring", value: "24x7 Live" },
     ],
     ctaText: "Review Women Safety Protocols",
-    image: "/images/corporate/women-safety.jpg",
+    image: "/images/corporate/command-center-dispatch.jpg",
   },
 ];

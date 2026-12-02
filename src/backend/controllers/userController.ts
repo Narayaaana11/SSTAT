@@ -24,8 +24,17 @@ export async function handleCreateUser(req: NextRequest) {
 export async function handleUpdateUser(req: NextRequest) {
   try {
     const body = await req.json();
-    const { id, duty_status, ...otherUpdates } = body;
+    const { id, duty_status, currentPassword, newPassword, ...otherUpdates } = body;
     if (!id) return apiError("User ID is required.", 400);
+
+    if (newPassword !== undefined) {
+      if (!currentPassword) {
+        return apiError("Current password is required.", 400);
+      }
+      const ok = await userService.updatePassword(id, String(currentPassword), String(newPassword));
+      if (!ok) return apiError("User not found.", 404);
+      return apiSuccess({ message: "Password updated successfully." });
+    }
 
     if (duty_status && Object.keys(otherUpdates).length === 0) {
       const success = await userService.updateDutyStatus(id, duty_status);

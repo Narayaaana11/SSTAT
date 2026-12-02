@@ -2,7 +2,7 @@ import { MetadataRoute } from "next";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = "https://www.srisadhgurutoursandtravels.com";
-  const currentDate = new Date().toISOString();
+  const currentDate = "2026-12-02T00:00:00.000Z";
 
   interface RouteConfig {
     path: string;
@@ -31,9 +31,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/hyderabad-to-shirdi-cabs", priority: 0.9, changeFrequency: "weekly" },
     { path: "/hyderabad-to-yadagirigutta-cabs", priority: 0.9, changeFrequency: "weekly" },
 
-    // 4. Commercial Fleet Pages
+    // 4. Commercial Fleet & Locations
     { path: "/listing-car", priority: 0.85, changeFrequency: "weekly" },
+    { path: "/listing-car-map", priority: 0.8, changeFrequency: "weekly" },
     { path: "/listing-car-detail", priority: 0.8, changeFrequency: "weekly" },
+    { path: "/locations", priority: 0.85, changeFrequency: "weekly" },
+
+    // 5. Pilgrimage & Outstation Tour Packages
+    { path: "/package", priority: 0.9, changeFrequency: "weekly" },
+    { path: "/package/srisailam-jyotirlinga", priority: 0.9, changeFrequency: "weekly" },
+    { path: "/package/tirupati-balaji", priority: 0.9, changeFrequency: "weekly" },
+    { path: "/package/shirdi-sai-baba", priority: 0.9, changeFrequency: "weekly" },
+    { path: "/package/yadagirigutta-narasimha-swamy", priority: 0.9, changeFrequency: "weekly" },
+    { path: "/package/arunachalam-kanchi", priority: 0.85, changeFrequency: "monthly" },
+    { path: "/package/south-india-grand-temple-tour", priority: 0.85, changeFrequency: "monthly" },
 
     // 5. Trust, Author & Contact
     { path: "/about", priority: 0.8, changeFrequency: "monthly" },

@@ -68,9 +68,9 @@ const SectionFaq: FC<SectionFaqProps> = ({ className = "" }) => {
                 className="w-full p-6 text-left flex items-center justify-between gap-4 hover:bg-neutral-50/50 dark:hover:bg-neutral-800/50 transition-colors"
                 aria-expanded={isOpen}
               >
-                <span className="text-base sm:text-lg font-bold text-neutral-900 dark:text-neutral-100">
+                <h3 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-neutral-100">
                   {item.q}
-                </span>
+                </h3>
                 <span className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center flex-shrink-0 text-neutral-600 dark:text-neutral-300 font-bold text-lg">
                   {isOpen ? "−" : "+"}
                 </span>
@@ -85,7 +85,7 @@ const SectionFaq: FC<SectionFaqProps> = ({ className = "" }) => {
                     transition={{ duration: 0.25, ease: "easeInOut" }}
                     className="overflow-hidden"
                   >
-                    <div className="px-6 pb-6 text-sm text-neutral-600 dark:text-neutral-300 font-medium leading-relaxed border-t border-neutral-100 dark:border-neutral-800/80 pt-4">
+                    <div className="aeo-direct-answer aeo-speakable px-6 pb-6 text-sm text-neutral-600 dark:text-neutral-300 font-medium leading-relaxed border-t border-neutral-100 dark:border-neutral-800/80 pt-4">
                       {item.a}
                     </div>
                   </motion.div>

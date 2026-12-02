@@ -281,7 +281,7 @@ export const ALL_TOUR_PACKAGES: TourPackageDetail[] = [
     heroBadge: "Interstate Spiritual Yatra",
     overview:
       "A soulful interstate yatra connecting Hyderabad to Shirdi Sai Baba Samadhi Mandir via Nizamabad and Nanded/Aurangabad. Experience supreme spiritual peace at Baba's Samadhi, Kakad Aarti, Dwarkamai, Chavadi, and the swayambhu Shani temple at Shani Shingnapur with verified interstate permit-cleared vehicles.",
-    image: "/images/post-large-3.jpg",
+    image: "/images/shirdi.jpeg",
     startingPrice: 15500,
     inclusions: [
       "Commercial yellow board vehicle with Maharashtra interstate commercial permit",
@@ -399,7 +399,7 @@ export const ALL_TOUR_PACKAGES: TourPackageDetail[] = [
     heroBadge: "Telangana Architectural Wonder",
     overview:
       "Just 65 KM from Hyderabad on the Warangal Highway, the completely re-sculpted black granite marvel of Yadagirigutta (Yadadri) stands as one of modern India's most breathtaking architectural wonders. Perfect for a hassle-free, half-day or same-day family temple trip with early morning pickup and evening return.",
-    image: "/images/post-large-1.jpg",
+    image: "/images/Yaganti.jpg",
     startingPrice: 2800,
     inclusions: [
       "AC commercial cab with round-trip pickup and doorstep drop in Hyderabad",
@@ -609,7 +609,7 @@ export const ALL_TOUR_PACKAGES: TourPackageDetail[] = [
     heroBadge: "Grand Interstate Leisure & Spiritual Tour",
     overview:
       "A breathtaking multi-state South India expedition combining the royal heritage of Mysore Palace, lush tea gardens of Ooty Nilgiri hills, the architectural majesty of Madurai Meenakshi Amman Temple, and sacred Rameswaram Ramanathaswamy sea shrine. Handled by our most experienced long-distance captains.",
-    image: "/images/hero-right.png",
+    image: "/images/Rameswaram.jpg",
     startingPrice: 28000,
     inclusions: [
       "Heavy commercial yellow board vehicle with all-South India interstate permits",

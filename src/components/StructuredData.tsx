@@ -25,12 +25,20 @@ export default function StructuredData() {
       "https://www.srisadhgurutoursandtravels.com/images/fleet/luxury-coach-bus.jpg",
     ],
     telephone: `+91-${SADHGURU_CONTACT.primaryPhone}`,
+    email: "bookings@srisadhgurutoursandtravels.com",
     priceRange: "₹₹ (₹12/km - ₹48/km, Flat Airport ₹1,299)",
     currenciesAccepted: "INR",
     paymentAccepted: "Cash, UPI, Google Pay, PhonePe, Paytm, Credit Card, Net Banking",
     knowsLanguage: ["en", "te", "hi"],
+    slogan: "24x7 Fixed-Rate Commercial Cabs, Airport Transfers & Pilgrimage Fleet Across Hyderabad",
+    sameAs: [
+      "https://www.srisadhgurutoursandtravels.com/about",
+      "https://www.srisadhgurutoursandtravels.com/author",
+      "https://wa.me/918106117704",
+    ],
     founder: {
       "@type": "Person",
+      "@id": "https://www.srisadhgurutoursandtravels.com/author#founder",
       name: "Sri Rathan Kanna",
       jobTitle: "Proprietor & Managing Director",
       telephone: "+91-8106117704",
@@ -246,41 +254,26 @@ export default function StructuredData() {
     ],
   };
 
-  const breadcrumbsSchema = {
+  const websiteSchema = {
     "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: "Home",
-        item: "https://www.srisadhgurutoursandtravels.com",
+    "@type": "WebSite",
+    "@id": "https://www.srisadhgurutoursandtravels.com/#website",
+    name: "Sri Sadhguru Tours & Travels",
+    url: "https://www.srisadhgurutoursandtravels.com",
+    publisher: { "@id": "https://www.srisadhgurutoursandtravels.com/#organization" },
+    inLanguage: "en-IN",
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: "https://www.srisadhgurutoursandtravels.com/listing-car?q={search_term_string}",
       },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: "Commercial Fleet",
-        item: "https://www.srisadhgurutoursandtravels.com/listing-car",
-      },
-      {
-        "@type": "ListItem",
-        position: 3,
-        name: "Airport Taxi",
-        item: "https://www.srisadhgurutoursandtravels.com/shamshabad-airport-taxi",
-      },
-      {
-        "@type": "ListItem",
-        position: 4,
-        name: "Track Trip",
-        item: "https://www.srisadhgurutoursandtravels.com/track-booking",
-      },
-      {
-        "@type": "ListItem",
-        position: 5,
-        name: "Contact & Dispatch",
-        item: "https://www.srisadhgurutoursandtravels.com/contact",
-      },
-    ],
+      "query-input": "required name=search_term_string",
+    },
+    speakable: {
+      "@type": "SpeakableSpecification",
+      cssSelector: ["h1", ".aeo-speakable", ".aeo-direct-answer"],
+    },
   };
 
   return (
@@ -291,11 +284,11 @@ export default function StructuredData() {
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(fleetProductsSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(fleetProductsSchema) }}
       />
     </>
   );

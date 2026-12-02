@@ -1,6 +1,7 @@
 import React, { FC } from "react";
 import { Metadata } from "next";
 import SectionGridFilterCard from "../SectionGridFilterCard";
+import PageJsonLd from "@/components/PageJsonLd";
 
 export const metadata: Metadata = {
   title: "Commercial Car Fleet & Luxury Bus Rental Rates",
@@ -16,6 +17,12 @@ export interface ListingCarPageProps {}
 const ListingCarPage: FC<ListingCarPageProps> = () => {
   return (
     <div className="container ">
+      <PageJsonLd
+        breadcrumbs={[
+          { name: "Home", path: "/" },
+          { name: "Commercial Fleet", path: "/listing-car" },
+        ]}
+      />
       <SectionGridFilterCard className="pb-24 lg:pb-28" />
     </div>
   );

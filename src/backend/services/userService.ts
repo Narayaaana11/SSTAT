@@ -1,5 +1,5 @@
 import { d1Client } from "@/backend/db/d1Client";
-import { hashPassword } from "@/lib/crypto";
+import { hashPassword, verifyPassword } from "@/lib/crypto";
 
 export interface UserCreateData {
   name: string;
@@ -36,7 +36,32 @@ export const userService = {
     if (nextUpdates.password) {
       nextUpdates.password = await hashPassword(nextUpdates.password);
     }
-    return d1Client.updateUser(id, nextUpdates);
+    const updated = await d1Client.updateUser(id, nextUpdates);
+    if (!updated) return null;
+    const { password: _removed, ...safeUser } = updated;
+    return safeUser;
+  },
+
+  async updatePassword(id: string, currentPassword: string, newPassword: string) {
+    if (!id) throw new Error("User ID is required.");
+    if (!currentPassword) throw new Error("Current password is required.");
+    if (!newPassword || newPassword.length < 6) {
+      throw new Error("New password must be at least 6 characters.");
+    }
+    const users = await d1Client.getUsers();
+    const user = users.find((u) => u.id === id);
+    if (!user) return null;
+
+    const valid = await verifyPassword(currentPassword, user.password, {
+      allowLegacyPlaintext: true,
+    });
+    if (!valid) {
+      throw new Error("Current password is incorrect.");
+    }
+
+    const hashedPassword = await hashPassword(newPassword);
+    await d1Client.updateUser(id, { password: hashedPassword });
+    return true;
   },
 
   async createUser(data: UserCreateData) {

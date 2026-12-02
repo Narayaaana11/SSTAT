@@ -12,6 +12,7 @@ import Link from "next/link";
 import { Route } from "@/routers/types";
 import { SADHGURU_CONTACT } from "@/data/sadhguruFleet";
 import { PhoneIcon, WhatsAppIcon, ArrowRightIcon } from "@/components/icons";
+import PageJsonLd from "@/components/PageJsonLd";
 
 interface PageProps {
   params: Promise<{ slug?: string[] }>;
@@ -64,6 +65,35 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
 const Page = async (props: PageProps) => {
   const params = await props.params;
   const post = getPostFromSlug(params?.slug);
+  const slug = params?.slug && params.slug.length > 0 ? params.slug[0] : "srisailam-guide";
+  const postUrl = `https://www.srisadhgurutoursandtravels.com/blog/${slug}`;
+  const postImg =
+    typeof post.featuredImage === "string"
+      ? `https://www.srisadhgurutoursandtravels.com${post.featuredImage}`
+      : "https://www.srisadhgurutoursandtravels.com/images/srisailam-dam.jpg";
+
+  const articleSchema = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.desc,
+    image: postImg,
+    url: postUrl,
+    datePublished: "2026-11-15",
+    dateModified: "2026-12-02",
+    author: {
+      "@type": "Person",
+      "@id": "https://www.srisadhgurutoursandtravels.com/author#founder",
+      name: post.author?.displayName || "Sri Rathan Kanna",
+      url: "https://www.srisadhgurutoursandtravels.com/author",
+    },
+    publisher: { "@id": "https://www.srisadhgurutoursandtravels.com/#organization" },
+    mainEntityOfPage: { "@type": "WebPage", "@id": postUrl },
+    speakable: {
+      "@type": "SpeakableSpecification",
+      cssSelector: ["h1", ".aeo-speakable"],
+    },
+  };
 
   const renderHeader = () => {
     return (
@@ -302,6 +332,14 @@ const Page = async (props: PageProps) => {
 
   return (
     <div className="nc-PageSingle pt-8 lg:pt-16 pb-20">
+      <PageJsonLd
+        breadcrumbs={[
+          { name: "Home", path: "/" },
+          { name: "Travel Guides", path: "/blog" },
+          { name: post.title, path: `/blog/${slug}` },
+        ]}
+        schemas={[articleSchema]}
+      />
       {renderHeader()}
       <div className="container my-10 sm:my-12 max-w-screen-md mx-auto">
         <div className="relative aspect-w-16 aspect-h-9 rounded-3xl overflow-hidden shadow-xl border border-neutral-200 dark:border-neutral-700">

@@ -23,11 +23,11 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.srisadhgurutoursandtravels.com"),
   title: {
-    default: "SRI SADHGURU TOURS & TRAVELS | 24x7 Cabs, Airport Taxi & Car Rentals in Hyderabad",
+    default: "Sri Sadhguru Travels | 24x7 Cabs & Airport Taxi Hyderabad",
     template: "%s | SRI SADHGURU TOURS & TRAVELS",
   },
   description:
-    "Book 24x7 cabs, airport taxi to Shamshabad RGIA, outstation pilgrimage packages to Srisailam & Tirupati, and luxury buses in Kukatpally, KPHB, Miyapur, Hitec City, Hyderabad. 50+ commercial vehicles: Swift Dzire, Innova Crysta, Tempo Traveller & AC Coaches. Proprietor: Sri Rathan Kanna. Call +91 81061 17704.",
+    "24x7 cabs, Shamshabad RGIA airport taxi from ₹1,299, outstation pilgrimage packages & luxury buses in Hyderabad. Zero surge pricing. Call +91 81061 17704.",
   keywords: [
     "cabs in kukatpally",
     "cabs in hyderabad",
