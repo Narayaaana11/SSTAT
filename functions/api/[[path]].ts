@@ -328,7 +328,7 @@ export async function onRequest(context: any) {
       if (context.env?.DB) {
         try {
           const { results } = await context.env.DB.prepare("SELECT * FROM routes_cms ORDER BY created_at DESC").all();
-          if (results && results.length > 0) {
+          if (results) {
             routes = results.map((r: any) => ({ ...r, is_published: Boolean(r.is_published) }));
           }
         } catch (e) {
@@ -475,7 +475,7 @@ export async function onRequest(context: any) {
       if (context.env?.DB) {
         try {
           const { results } = await context.env.DB.prepare("SELECT * FROM tours_cms ORDER BY created_at DESC").all();
-          if (results && results.length > 0) {
+          if (results) {
             packages = results.map((r: any) => ({
               ...r,
               features: typeof r.features === "string" ? JSON.parse(r.features || "[]") : r.features || [],
@@ -582,7 +582,7 @@ export async function onRequest(context: any) {
       if (context.env?.DB) {
         try {
           const { results } = await context.env.DB.prepare("SELECT * FROM places_cms ORDER BY created_at DESC").all();
-          if (results && results.length > 0) {
+          if (results) {
             hubs = results.map((r: any) => ({ ...r, is_published: Boolean(r.is_published) }));
           }
         } catch (e) {
@@ -759,7 +759,7 @@ export async function onRequest(context: any) {
       if (context.env?.DB) {
         try {
           const { results } = await context.env.DB.prepare("SELECT * FROM fleet_vehicles ORDER BY per_km_rate ASC").all();
-          if (results && results.length > 0) {
+          if (results) {
             vehicles = results.map((r: any) => ({
               id: r.id,
               name: r.name,
@@ -1210,7 +1210,7 @@ export async function onRequest(context: any) {
             ? context.env.DB.prepare("SELECT * FROM odometer_records WHERE booking_id = ?").bind(bookingId)
             : context.env.DB.prepare("SELECT * FROM odometer_records ORDER BY created_at DESC");
           const { results } = await query.all();
-          if (results && results.length > 0) {
+          if (results) {
             return new Response(JSON.stringify({ success: true, count: results.length, records: results }), { status: 200, headers });
           }
         } catch (e) {
@@ -1312,7 +1312,7 @@ export async function onRequest(context: any) {
     if (context.env?.DB) {
       try {
         const { results } = await context.env.DB.prepare("SELECT * FROM duty_slips ORDER BY completed_at DESC").all();
-        if (results && results.length > 0) {
+        if (results) {
           return new Response(JSON.stringify({ success: true, dutySlips: results }), { status: 200, headers });
         }
       } catch (e) {
@@ -1350,7 +1350,7 @@ export async function onRequest(context: any) {
       if (context.env?.DB) {
         try {
           const { results } = await context.env.DB.prepare("SELECT * FROM festival_offers ORDER BY created_at DESC").all();
-          if (results && results.length > 0) {
+          if (results) {
             const offers = results.map((r: any) => ({
               id: r.id,
               festival_name: r.festival_name,
@@ -1508,7 +1508,7 @@ export async function onRequest(context: any) {
       if (context.env?.DB) {
         try {
           const { results } = await context.env.DB.prepare("SELECT * FROM client_companies ORDER BY created_at DESC").all();
-          if (results && results.length > 0) {
+          if (results) {
             const companies = results.map((r: any) => ({
               id: r.id,
               name: r.name,
