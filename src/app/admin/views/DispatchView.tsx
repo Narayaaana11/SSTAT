@@ -162,6 +162,10 @@ export default function DispatchView({
     const phone = b.driverPhone || "9398522128";
     const cleanPhone = phone.replace(/[^0-9]/g, "");
     const targetPhone = cleanPhone.startsWith("91") ? cleanPhone : `91${cleanPhone}`;
+    const origin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : "https://www.srisadhgurutoursandtravels.com";
 
     const text =
       `*SRI SADHGURU TRAVELS - TRIP DISPATCH*\n\n` +
@@ -175,8 +179,9 @@ export default function DispatchView({
       `*Google Maps Route:* https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(
         b.pickupLocation
       )}&destination=${encodeURIComponent(b.dropLocation)}\n` +
-      `*Trip Sheet:* https://www.srisadhgurutoursandtravels.com/trip-sheet?booking=${b.id}\n\n` +
-      `Please report to pickup 15 mins prior. Safe journey!`;
+      `*Driver Job Portal (Odometer & GPS):* ${origin}/driver?booking=${b.id}\n` +
+      `*Trip Sheet:* ${origin}/trip-sheet?booking=${b.id}\n\n` +
+      `Open the Driver Job Portal link to contact passenger, scan Start/End odometer, and track trip. Safe journey!`;
 
     const url = `https://wa.me/${targetPhone}?text=${encodeURIComponent(text)}`;
     window.open(url, "_blank");

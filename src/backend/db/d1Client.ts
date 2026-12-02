@@ -1223,7 +1223,7 @@ export const d1Client = {
       const uPhone = u.phone.replace(/[^0-9]/g, "");
       const uEmail = (u.email || "").toLowerCase();
       return (
-        (cleanPhone.length >= 10 && uPhone.includes(cleanPhone)) ||
+        (cleanPhone.length >= 10 && uPhone.length >= 10 && uPhone.slice(-10) === cleanPhone.slice(-10)) ||
         uEmail === cleanId ||
         u.phone === identifier
       );

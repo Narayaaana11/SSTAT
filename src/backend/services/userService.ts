@@ -1,4 +1,5 @@
 import { d1Client } from "@/backend/db/d1Client";
+import { hashPassword } from "@/lib/crypto";
 
 export interface UserCreateData {
   name: string;
@@ -31,17 +32,22 @@ export const userService = {
 
   async updateUser(id: string, updates: Partial<UserCreateData>) {
     if (!id) throw new Error("User ID is required.");
-    return d1Client.updateUser(id, updates);
+    const nextUpdates = { ...updates };
+    if (nextUpdates.password) {
+      nextUpdates.password = await hashPassword(nextUpdates.password);
+    }
+    return d1Client.updateUser(id, nextUpdates);
   },
 
   async createUser(data: UserCreateData) {
     if (!data.name || !data.phone || !data.password) {
       throw new Error("Missing required fields: name, phone, and password.");
     }
+    const hashedPassword = await hashPassword(data.password);
     return d1Client.createUser({
       name: data.name,
       phone: data.phone,
-      password: data.password,
+      password: hashedPassword,
       role: data.role || "driver",
       assigned_vehicle: data.assigned_vehicle || "TS 08 UB 2026",
       duty_status: data.duty_status || "Available",

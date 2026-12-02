@@ -57,6 +57,10 @@ export default function ModalAssignDriver({
         if (sendWhatsApp) {
           const cleanPhone = chosenDriver.phone.replace(/[^0-9]/g, "");
           const targetPhone = cleanPhone.startsWith("91") ? cleanPhone : `91${cleanPhone}`;
+          const origin =
+            typeof window !== "undefined"
+              ? window.location.origin
+              : "https://www.srisadhgurutoursandtravels.com";
 
           const text =
             `*SRI SADHGURU TRAVELS - TRIP DISPATCH*\n\n` +
@@ -68,8 +72,9 @@ export default function ModalAssignDriver({
             `*From:* ${booking.pickupLocation}\n` +
             `*To:* ${booking.dropLocation}\n` +
             `*Google Maps Route:* https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(booking.pickupLocation)}&destination=${encodeURIComponent(booking.dropLocation)}\n` +
-            `*Duty Slip Link:* https://www.srisadhgurutoursandtravels.com/trip-sheet?booking=${booking.id}\n\n` +
-            `Report 15 mins prior. Drive safe!`;
+            `*Driver Job Portal (Odometer & GPS):* ${origin}/driver?booking=${booking.id}\n` +
+            `*Duty Slip Link:* ${origin}/trip-sheet?booking=${booking.id}\n\n` +
+            `Open the Driver Job Portal link to contact passenger, scan Start/End odometer, and track trip. Report 15 mins prior!`;
 
           const waUrl = `https://wa.me/${targetPhone}?text=${encodeURIComponent(text)}`;
           window.open(waUrl, "_blank");

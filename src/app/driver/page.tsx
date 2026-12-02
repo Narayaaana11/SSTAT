@@ -642,7 +642,10 @@ export default function DriverPortalPage() {
                       </a>
 
                       <a
-                        href={`https://wa.me/91${trip.customerPhone.replace(/[^0-9]/g, "")}`}
+                        href={`https://wa.me/${(() => {
+                          const d = trip.customerPhone.replace(/[^0-9]/g, "");
+                          return d.startsWith("91") ? d : `91${d}`;
+                        })()}`}
                         target="_blank"
                         rel="noreferrer"
                         className="py-2.5 px-3 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold text-xs border border-emerald-500/20 flex items-center justify-center gap-2 transition-colors"
