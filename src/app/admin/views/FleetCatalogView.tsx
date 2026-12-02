@@ -19,7 +19,11 @@ import ModalVehicle from "../modals/ModalVehicle";
 import { FleetVehicleItem } from "../types";
 import { TiltedCard, SpotlightCard } from "@/components/reactbits";
 
-export default function FleetCatalogView() {
+interface FleetCatalogViewProps {
+  searchFilter?: string;
+}
+
+export default function FleetCatalogView({ searchFilter = "" }: FleetCatalogViewProps) {
   const [vehicles, setVehicles] = useState<FleetVehicleItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -74,17 +78,23 @@ export default function FleetCatalogView() {
 
   const categories = ["all", "Sedan", "SUV", "Premium SUV", "Tempo Traveller", "Luxury Coach"];
 
+  const activeQuery = (searchQuery || searchFilter).trim().toLowerCase();
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeQuery]);
+
   const filteredVehicles = useMemo(() => {
     return vehicles.filter((v) => {
       const matchesCat = selectedCategory === "all" || v.category === selectedCategory;
       const matchesQuery =
-        !searchQuery.trim() ||
-        v.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        v.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        v.capacity.toLowerCase().includes(searchQuery.toLowerCase());
+        !activeQuery ||
+        v.name.toLowerCase().includes(activeQuery) ||
+        v.category.toLowerCase().includes(activeQuery) ||
+        v.capacity.toLowerCase().includes(activeQuery);
       return matchesCat && matchesQuery;
     });
-  }, [vehicles, selectedCategory, searchQuery]);
+  }, [vehicles, selectedCategory, activeQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredVehicles.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -197,7 +207,11 @@ export default function FleetCatalogView() {
         <div className="p-12 text-center text-xs text-neutral-400">Loading fleet and rate engine...</div>
       ) : filteredVehicles.length === 0 ? (
         <div className="p-12 text-center rounded-3xl bg-white/80 dark:bg-neutral-900/80 border border-neutral-200/80 dark:border-neutral-800/80">
-          <p className="text-sm font-bold text-neutral-500">No vehicles match the filter criteria.</p>
+          <p className="text-sm font-bold text-neutral-500">
+            {vehicles.length === 0
+              ? "No fleet vehicles configured yet. Click 'Add Fleet Vehicle' to add your first vehicle."
+              : "No vehicles match the filter criteria."}
+          </p>
         </div>
       ) : activeSubTab === "cards" ? (
         /* 1. Fleet Cards with Embedded Rate Engine Badges */
@@ -378,7 +392,7 @@ export default function FleetCatalogView() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
-                  {vehicles.map((v) => (
+                  {filteredVehicles.map((v) => (
                     <tr key={v.id} className="hover:bg-neutral-50/50 dark:hover:bg-neutral-800/50 transition-colors">
                       <td className="py-3.5 px-4">
                         <div className="font-extrabold text-neutral-900 dark:text-white text-sm">

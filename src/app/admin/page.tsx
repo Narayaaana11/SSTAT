@@ -361,7 +361,7 @@ export default function AdminDashboardPage({
 
           {(visitedTabs.has("fleet") || visitedTabs.has("fleet_catalog")) && (
             <div className={activeTab === "fleet" || activeTab === "fleet_catalog" ? "block" : "hidden"}>
-              <FleetCatalogView />
+              <FleetCatalogView searchFilter={searchQuery} />
             </div>
           )}
 

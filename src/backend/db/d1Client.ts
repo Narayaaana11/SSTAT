@@ -597,7 +597,7 @@ function readLocalDb(): LocalDatabaseState {
       ];
       changed = true;
     }
-    if (!parsed.fleet_vehicles) {
+    if (!parsed.fleet_vehicles || parsed.fleet_vehicles.length === 0) {
       parsed.fleet_vehicles = [
         {
           id: "dzire-etios",
